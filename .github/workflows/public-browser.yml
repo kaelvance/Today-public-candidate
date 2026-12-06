@@ -40,7 +40,7 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: 44acc11c9aaa5f6677d44c2deb3e9b1820b02e53
+          ref: 1f800d0ed2d5b7ff6eeb8df2b908434884de66e3
           path: .spot-pages
           persist-credentials: false
       - name: Assemble Spot and Today Pages

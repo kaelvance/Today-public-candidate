@@ -16,4 +16,4 @@ SPOT_BASE_PATH=/Today-public-candidate/spot/ VITE_TODAY_DEMO_PATH=/Today-public-
 
 The Pages artifact combines the Spot demo in `/spot/` with the Today browser app in `/today/`. The root opens Spot in a browser and redirects existing installed Today shortcuts to Today. Both apps have their own service-worker scope and retain their existing browser storage keys.
 
-The Spot software license remains pending. The MIT license for Today covers Today only. Third-party components and OpenStreetMap data retain their respective licenses. [OpenStreetMap attribution and ODbL](https://www.openstreetmap.org/copyright)
+The Spot software license remains pending. The MIT license for Today covers Today only. Third-party components and OpenStreetMap data retain their respective licenses. [Third-party notices](https://kaelvance.github.io/Today-public-candidate/spot/THIRD_PARTY_NOTICES.md) · [OpenStreetMap attribution and ODbL](https://www.openstreetmap.org/copyright)
