@@ -2,10 +2,10 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.5.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:a0212bfc-6546-402c-8a03-40f2cfe962e8",
+  "serialNumber": "urn:uuid:2802e7cb-f5c7-4b2b-93e1-4505af8c1358",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-10-14T10:46:11.673Z",
+    "timestamp": "2026-12-06T00:27:21.059Z",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -37,7 +37,7 @@
     "properties": [
       {
         "name": "today:lockSha256",
-        "value": "2cb29a9fe9b20f93129b1ddf13c076141829de94a4b41385c1652a5f155d4b59"
+        "value": "bcfac55823f281ce4f08b23efc141c29c69c7feb755ad13f904b4a8bf51a905c"
       }
     ]
   },
@@ -3562,9 +3562,9 @@
     {
       "type": "library",
       "name": "cross-spawn",
-      "version": "7.0.6",
-      "purl": "pkg:npm/cross-spawn@7.0.6",
-      "bom-ref": "pkg:npm/cross-spawn@7.0.6",
+      "version": "7.1.1",
+      "purl": "pkg:npm/cross-spawn@7.1.1",
+      "bom-ref": "pkg:npm/cross-spawn@7.1.1",
       "scope": "excluded",
       "properties": [
         {
@@ -3575,11 +3575,11 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.0.6.tgz",
+          "url": "https://registry.npmjs.org/cross-spawn/-/cross-spawn-7.1.1.tgz",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "b95d903963f69d6ceccb668ca7c69189b862f5d9731791e0879487681f4e893184c834e2249cb1d2ecb9d505ddc966ed00736e6b85c9cd429c6b73b3294777bc"
+              "content": "e42d5fe4424f93a319709411996adfbfc4f9568fbd1ff38865338976b4c06659900de31d999c4c403e881c9324be6176e7749a8db0ef27c507272df18e3f6dc8"
             }
           ]
         }
@@ -6208,9 +6208,9 @@
     {
       "type": "library",
       "name": "ws",
-      "version": "8.21.3",
-      "purl": "pkg:npm/ws@8.21.3",
-      "bom-ref": "pkg:npm/ws@8.21.3",
+      "version": "8.23.0",
+      "purl": "pkg:npm/ws@8.23.0",
+      "bom-ref": "pkg:npm/ws@8.23.0",
       "scope": "excluded",
       "properties": [
         {
@@ -6221,11 +6221,11 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/ws/-/ws-8.21.3.tgz",
+          "url": "https://registry.npmjs.org/ws/-/ws-8.23.0.tgz",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "db4d5367f90f5b1a0faff38a5a3aae651d5258a5dcbf1747f9ed71af1f3d6f761b9b32cc1422df9da1b51c52205b324e11667b32fa4afbea1d66e7e0611e7447"
+              "content": "c029265fc40c3ab2a380ef075b65b20db4d219eaa4a1cc600f34bd891efdac401ec6dcbaff6ab38a5c77020f13a9ff72928a778ab2ca95ed0cb559f9aa3567a1"
             }
           ]
         }
@@ -7076,9 +7076,9 @@
     {
       "type": "library",
       "name": "vite",
-      "version": "6.4.3",
-      "purl": "pkg:npm/vite@6.4.3",
-      "bom-ref": "pkg:npm/vite@6.4.3",
+      "version": "6.4.6",
+      "purl": "pkg:npm/vite@6.4.6",
+      "bom-ref": "pkg:npm/vite@6.4.6",
       "scope": "excluded",
       "properties": [
         {
@@ -7089,11 +7089,11 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/vite/-/vite-6.4.3.tgz",
+          "url": "https://registry.npmjs.org/vite/-/vite-6.4.6.tgz",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "3532a57108e500aecc950a326fa2e06aa1dcf2cb28fe9572509616330b378e0db5b93270fcb75da8814f70fa8fe8fce981b21c672288f39b051381c1ad00c0f0"
+              "content": "46db2b680c041baf2274e03a8943a82293a57122913a77fcd79688abda874d2ac33692e806b05ad76b2ec9f70477caa7d31c0e5502356219b519b9938c5eb4d0"
             }
           ]
         }
@@ -10089,7 +10089,7 @@
         "pkg:npm/prettier@3.8.0",
         "pkg:npm/typescript@5.9.3",
         "pkg:npm/typescript-eslint@8.70.1",
-        "pkg:npm/vite@6.4.3",
+        "pkg:npm/vite@6.4.6",
         "pkg:npm/vitest@4.1.11",
         "pkg:npm/%40mlc-ai/web-llm@0.2.85",
         "pkg:npm/react@19.3.0",
@@ -10465,7 +10465,7 @@
         "pkg:npm/%40types/estree@1.0.9",
         "pkg:npm/ajv@6.15.0",
         "pkg:npm/chalk@4.1.2",
-        "pkg:npm/cross-spawn@7.0.6",
+        "pkg:npm/cross-spawn@7.1.1",
         "pkg:npm/escape-string-regexp@4.0.0",
         "pkg:npm/eslint-scope@8.4.0",
         "pkg:npm/eslint-visitor-keys@4.2.1",
@@ -10673,7 +10673,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/cross-spawn@7.0.6",
+      "ref": "pkg:npm/cross-spawn@7.1.1",
       "dependsOn": [
         "pkg:npm/path-key@3.1.1",
         "pkg:npm/shebang-command@2.0.0",
@@ -10918,7 +10918,7 @@
         "pkg:npm/whatwg-encoding@3.1.1",
         "pkg:npm/whatwg-mimetype@4.0.0",
         "pkg:npm/whatwg-url@14.2.0",
-        "pkg:npm/ws@8.21.3",
+        "pkg:npm/ws@8.23.0",
         "pkg:npm/xml-name-validator@5.0.0"
       ]
     },
@@ -11081,7 +11081,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/ws@8.21.3",
+      "ref": "pkg:npm/ws@8.23.0",
       "dependsOn": []
     },
     {
@@ -11213,7 +11213,7 @@
       "dependsOn": []
     },
     {
-      "ref": "pkg:npm/vite@6.4.3",
+      "ref": "pkg:npm/vite@6.4.6",
       "dependsOn": [
         "pkg:npm/esbuild@0.25.12",
         "pkg:npm/postcss@8.5.28",

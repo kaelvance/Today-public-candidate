@@ -1,6 +1,6 @@
 # 公開ブラウザ版
 
-利用URL: **https://kaelvance.github.io/Today-public-candidate/**
+利用URL: **https://kaelvance.github.io/Today-public-candidate/today/**
 
 GitHubアカウント・インストール・開発者のMacへの接続は不要です。V2.0.0でソース公開とローカル起動だけを検証し、URLだけで利用できる公開サイトを用意していなかった不備をV2.0.1で修正しました。
 
@@ -31,7 +31,7 @@ Google Calendar／Gmail・サーバー型AI／APIは公開Pagesでは利用し�
 
 ## 配布・検証
 
-`pnpm build:web`は`web` mode、`/Today-public-candidate/` baseで同じUIのCoreをbuildします。local版の通常buildはroot `/` とローカルサーバー連携を維持します。manifestとservice workerは配布先のscopeに合わせ、web buildはhashed assetsをprecacheします。
+`pnpm build:web`は`web` modeで同じUIのCoreをbuildします。Pages配信では`TODAY_WEB_BASE=/Today-public-candidate/today/`を設定し、SpotとTodayを1つの配信にまとめます。local版の通常buildはroot `/` とローカルサーバー連携を維持します。manifestとservice workerは配布先のscopeに合わせ、web buildはhashed assetsをprecacheします。
 
 公開ファイルの`deployment.json`にversion・source commit・主要ファイルのSHA-256を記録します。GitHubの`Public browser` workflowは静的サーバーのsubpathでCore smokeを実行し、成功したdefault branchだけをPagesへ配布します。PRや他branchを自動公開しません。Release qualificationのNode22／24 required checksは維持します。
 

@@ -4,6 +4,14 @@ import { execFileSync } from 'node:child_process'
 
 const root = new URL('../', import.meta.url)
 const dist = new URL('dist/', root)
+const originalBase = '/Today-public-candidate/'
+const base = process.env.TODAY_WEB_BASE || originalBase
+if (base !== originalBase) {
+  const manifestPath = new URL('manifest.webmanifest', dist)
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
+  manifest.id = originalBase
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+}
 const index = await readFile(new URL('index.html', dist), 'utf8')
 await writeFile(
   new URL('index.html', dist),
@@ -46,9 +54,5 @@ for (const path of ['index.html', 'sw.js', ...files.map((name) => `assets/${name
     .digest('hex')
 await writeFile(
   new URL('deployment.json', dist),
-  JSON.stringify(
-    { version, commit, mode: 'web', base: '/Today-public-candidate/', hashes },
-    null,
-    2,
-  ) + '\n',
+  JSON.stringify({ version, commit, mode: 'web', base, hashes }, null, 2) + '\n',
 )

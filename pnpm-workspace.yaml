@@ -2,3 +2,6 @@ allowBuilds:
   esbuild: true
 onlyBuiltDependencies:
   - esbuild
+overrides:
+  eslint>cross-spawn: 7.1.1
+  jsdom>ws: 8.23.0
