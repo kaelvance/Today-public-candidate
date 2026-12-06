@@ -1,6 +1,6 @@
 # TacCityPark Spot Alpha 0.2
 
-[Spot](./spot/) · [Spot Analytics](./spot/analytics/) · [Today](./today/)
+[Spot](https://kaelvance.github.io/Today-public-candidate/spot/) · [Spot Analytics](https://kaelvance.github.io/Today-public-candidate/spot/analytics/) · [Today](https://kaelvance.github.io/Today-public-candidate/today/)
 
 Spotはトイレ、駐車場、休憩場所などを探せる無料の地図アプリです。Analyticsは架空のサンプルだけを使います。現在地は許可後に一度取得し、Overpassには約100 m単位に丸めた検索エリアを送ります。位置履歴は保存しません。投稿やお気に入りは使用中のブラウザに保存されます。
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lockSha256": "2cb29a9fe9b20f93129b1ddf13c076141829de94a4b41385c1652a5f155d4b59",
+  "lockSha256": "bcfac55823f281ce4f08b23efc141c29c69c7feb755ad13f904b4a8bf51a905c",
   "components": [
     {
       "name": "@asamuzakjp/css-color",
@@ -692,7 +692,7 @@
       "license": "MIT",
       "direct": false,
       "runtime": false,
-      "installedOnAuditHost": true,
+      "installedOnAuditHost": false,
       "purpose": "The macOS ARM 64-bit binary for esbuild, a JavaScript bundler.",
       "releaseNecessity": "required by reproducible development graph; platform optional packages installed conditionally",
       "includedInSource": false,
@@ -702,7 +702,7 @@
       "attribution": "dependency package retains its own notices when installed",
       "modificationNotice": "not modified",
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
-      "evidence": "installed package license metadata and copied notices",
+      "evidence": "npm registry pinned version; integrity matched to lockfile",
       "notices": []
     },
     {
@@ -944,7 +944,7 @@
       "license": "MIT",
       "direct": false,
       "runtime": false,
-      "installedOnAuditHost": false,
+      "installedOnAuditHost": true,
       "purpose": "The Linux 64-bit binary for esbuild, a JavaScript bundler.",
       "releaseNecessity": "required by reproducible development graph; platform optional packages installed conditionally",
       "includedInSource": false,
@@ -954,7 +954,7 @@
       "attribution": "dependency package retains its own notices when installed",
       "modificationNotice": "not modified",
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
-      "evidence": "npm registry pinned version; integrity matched to lockfile",
+      "evidence": "installed package license metadata and copied notices",
       "notices": []
     },
     {
@@ -1612,7 +1612,7 @@
       "license": "MIT",
       "direct": false,
       "runtime": false,
-      "installedOnAuditHost": false,
+      "installedOnAuditHost": true,
       "purpose": "lzma / lzma2 / xz compression for Node.js and the browser, backed by pure-Rust lzma-rust2 via https://napi.rs",
       "releaseNecessity": "required by reproducible development graph; platform optional packages installed conditionally",
       "includedInSource": false,
@@ -1622,7 +1622,7 @@
       "attribution": "dependency package retains its own notices when installed",
       "modificationNotice": "not modified",
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
-      "evidence": "npm registry pinned version; integrity matched to lockfile",
+      "evidence": "installed package license metadata and copied notices",
       "notices": []
     },
     {
@@ -1698,7 +1698,7 @@
       "license": "MIT",
       "direct": false,
       "runtime": false,
-      "installedOnAuditHost": true,
+      "installedOnAuditHost": false,
       "purpose": "Native bindings for Rollup",
       "releaseNecessity": "required by reproducible development graph; platform optional packages installed conditionally",
       "includedInSource": false,
@@ -1708,7 +1708,7 @@
       "attribution": "dependency package retains its own notices when installed",
       "modificationNotice": "not modified",
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
-      "evidence": "installed package license metadata and copied notices",
+      "evidence": "npm registry pinned version; integrity matched to lockfile",
       "notices": []
     },
     {
@@ -2013,7 +2013,7 @@
       "license": "MIT",
       "direct": false,
       "runtime": false,
-      "installedOnAuditHost": false,
+      "installedOnAuditHost": true,
       "purpose": "Native bindings for Rollup",
       "releaseNecessity": "required by reproducible development graph; platform optional packages installed conditionally",
       "includedInSource": false,
@@ -2023,7 +2023,7 @@
       "attribution": "dependency package retains its own notices when installed",
       "modificationNotice": "not modified",
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
-      "evidence": "npm registry pinned version; integrity matched to lockfile",
+      "evidence": "installed package license metadata and copied notices",
       "notices": []
     },
     {
@@ -3487,9 +3487,9 @@
     },
     {
       "name": "cross-spawn",
-      "version": "7.0.6",
-      "integrity": "sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==",
-      "key": "cross-spawn@7.0.6",
+      "version": "7.1.1",
+      "integrity": "sha512-5C1f5EJPk6MZcJQRmWrfv8T5Vo+9H/OIZTOJdrTAZlmQDeMdmZxMQD6IHJMkvmF253SajbDvJ8UHJy3xjj9tyA==",
+      "key": "cross-spawn@7.1.1",
       "license": "MIT",
       "direct": false,
       "runtime": false,
@@ -3505,7 +3505,7 @@
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
       "evidence": "installed package license metadata and copied notices",
       "notices": [
-        "third-party/licenses/cross-spawn@7.0.6/LICENSE"
+        "third-party/licenses/cross-spawn@7.1.1/LICENSE"
       ]
     },
     {
@@ -4319,7 +4319,7 @@
       "license": "MIT",
       "direct": false,
       "runtime": false,
-      "installedOnAuditHost": true,
+      "installedOnAuditHost": false,
       "purpose": "Native Access to MacOS FSEvents",
       "releaseNecessity": "required by reproducible development graph; platform optional packages installed conditionally",
       "includedInSource": false,
@@ -4329,10 +4329,8 @@
       "attribution": "dependency package retains its own notices when installed",
       "modificationNotice": "not modified",
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
-      "evidence": "installed package license metadata and copied notices",
-      "notices": [
-        "third-party/licenses/fsevents@2.3.3/LICENSE"
-      ]
+      "evidence": "npm registry pinned version; integrity matched to lockfile",
+      "notices": []
     },
     {
       "name": "gensync",
@@ -6466,9 +6464,9 @@
     },
     {
       "name": "vite",
-      "version": "6.4.3",
-      "integrity": "sha512-NTKlcQjlAK7MlQoyb6LgaqHc8sso/pVyUJYWMws3jg21uTJw/LddqIFPcPqP6PzpgbIcZyKI85sFE4HBrQDA8A==",
-      "key": "vite@6.4.3",
+      "version": "6.4.6",
+      "integrity": "sha512-RtsraAwEG68idOA6iUOoIpOlcSKROnf815aIq9qHTSrDNpLoBrBa12suyfcEd8qn0xwOVQI1Yhm1GbmTjF600A==",
+      "key": "vite@6.4.6",
       "license": "MIT",
       "direct": true,
       "runtime": false,
@@ -6484,7 +6482,7 @@
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
       "evidence": "installed package license metadata and copied notices",
       "notices": [
-        "third-party/licenses/vite@6.4.3/LICENSE.md"
+        "third-party/licenses/vite@6.4.6/LICENSE.md"
       ]
     },
     {
@@ -6696,9 +6694,9 @@
     },
     {
       "name": "ws",
-      "version": "8.21.3",
-      "integrity": "sha512-201TZ/kPWxoPr/OKWjquZR1SWKXcvxdH+e1xrx89b3YbmzLMFCLfnaG1HFIgWzJOEWZ7MvpK++odZufgYR50Rw==",
-      "key": "ws@8.21.3",
+      "version": "8.23.0",
+      "integrity": "sha512-wCkmX8QMOrKjgO8HW2WyDbTSGeqkocxgDzS9iR79rEAexty6/2qzilx3Ag8Tqf9ykop3irLKle0MtVn5qjVnoQ==",
+      "key": "ws@8.23.0",
       "license": "MIT",
       "direct": false,
       "runtime": false,
@@ -6714,7 +6712,7 @@
       "vulnerabilityStatus": "see pinned pnpm audit snapshot in docs/qualification/dependency-audit.json; no known advisory in that snapshot is not a proof of absence",
       "evidence": "installed package license metadata and copied notices",
       "notices": [
-        "third-party/licenses/ws@8.21.3/LICENSE"
+        "third-party/licenses/ws@8.23.0/LICENSE"
       ]
     },
     {

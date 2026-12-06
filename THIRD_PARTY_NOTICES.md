@@ -1025,7 +1025,7 @@ SOFTWARE.
 
 ```
 
-## vite@6.4.3
+## vite@6.4.6
 
 License: MIT. Unmodified upstream code.
 
