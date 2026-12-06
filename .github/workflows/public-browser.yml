@@ -13,6 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      TODAY_WEB_BASE: /Today-public-candidate/today/
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -35,6 +37,14 @@ jobs:
         with:
           name: today-public-browser-${{ github.run_id }}
           path: ${{ runner.temp }}/today-public-browser/
+      - name: Check out the reviewed Spot demo
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: 44acc11c9aaa5f6677d44c2deb3e9b1820b02e53
+          path: .spot-pages
+          persist-credentials: false
+      - name: Assemble Spot and Today Pages
+        run: node scripts/assemble-pages.mjs .spot-pages/demo
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         if: github.event_name != 'pull_request'
         with:

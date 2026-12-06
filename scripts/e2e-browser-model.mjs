@@ -34,7 +34,8 @@ try {
 const base = process.env.TODAY_TEST_MODEL_URL || 'http://127.0.0.1:4173/'
 assert(
   base === 'https://kaelvance.github.io/Today-public-candidate/' ||
-    /^http:\/\/127\.0\.0\.1:\d+\/(?:Today-public-candidate\/)?$/.test(base),
+    base === 'https://kaelvance.github.io/Today-public-candidate/today/' ||
+    /^http:\/\/127\.0\.0\.1:\d+\/(?:Today-public-candidate\/(?:today\/)?)?$/.test(base),
 )
 const browser = await chromium.launchPersistentContext(profile, {
   headless: true,

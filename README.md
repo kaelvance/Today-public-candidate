@@ -1,5 +1,8 @@
 # Today V3.0.0
 
+**[TacCityPark Spotを開く](https://kaelvance.github.io/Today-public-candidate/spot/)** ·
+[Todayを開く](https://kaelvance.github.io/Today-public-candidate/today/) · [Spot公開デモの説明](./pages/spot-demo.md)
+
 WebのCoreと任意のAI Chat、同じMacの暗号化保存庫を備えたローカルファーストOSSです。正式リリースのcommit・配布物・合否は[GitHub Releases](https://github.com/kaelvance/Today-public-candidate/releases)で確認してください。
 
 [今回の範囲・修正・検証条件](docs/v3/RELEASE_3_0_0.md)と[保存庫の境界](docs/v3/LOCAL_VAULT.md)を参照してください。iOSソースはreadonly previewの実験資料で、App Store配布・実iPhone接続・同期・iMessage・常駐AIは提供しません。
@@ -22,7 +25,7 @@ TODAY_V3_VAULT_DIR="$HOME/.today-v3-vault" pnpm start
 
 ## AI Chat
 
-[ブラウザ版を開く](https://kaelvance.github.io/Today-public-candidate/) → 「Today AI Chat」。WebGPU対応Chrome等では、初回に取得許可を選び「モデルを準備する」を押すとQwen3-1.7B・4bitを端末内で動かせます。モデルは約1GB、GPUメモリは約2GB以上が必要です。会話本文をモデル配布先へ送信せず、推論課金はありません。回線契約の通信費・電力・端末資源は利用者負担です。非対応ブラウザは案内を表示し、Coreを継続します。
+[ブラウザ版を開く](https://kaelvance.github.io/Today-public-candidate/today/) → 「Today AI Chat」。WebGPU対応Chrome等では、初回に取得許可を選び「モデルを準備する」を押すとQwen3-1.7B・4bitを端末内で動かせます。モデルは約1GB、GPUメモリは約2GB以上が必要です。会話本文をモデル配布先へ送信せず、推論課金はありません。回線契約の通信費・電力・端末資源は利用者負担です。非対応ブラウザは案内を表示し、Coreを継続します。
 
 ローカル版ではOllamaと管理者が設定した互換APIも選択できます。APIは初期無効・別途送信同意が必要で、キーをPagesへ含めません。無料の自前APIを優先し、有料APIを自動契約・利用しません。
 
@@ -42,7 +45,7 @@ TODAY_V3_VAULT_DIR="$HOME/.today-v3-vault" pnpm start
 
 ## ブラウザで今すぐ使う（インストール不要）
 
-**[Todayを開く](https://kaelvance.github.io/Today-public-candidate/)**
+**[Todayを開く](https://kaelvance.github.io/Today-public-candidate/today/)**
 
 ログイン・Node.js・APIキーなしで、タスク・予定の登録／編集／完了、4画面の切替、バックアップを利用できます。項目はこのブラウザのIndexedDB／localStorageに保存し、サーバーへ送信しません。端末間の同期はありません。ブラウザのデータを消す前に設定からバックアップを書き出してください。シークレットモードでは終了時にデータが消える場合があります。
 

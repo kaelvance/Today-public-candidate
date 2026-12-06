@@ -16,7 +16,9 @@ const output = resolve(
 const distance = relative(root, output)
 assert(distance === '..' || distance.startsWith(`..${sep}`), 'Evidence must be outside source')
 await mkdir(output, { recursive: true })
-const base = process.env.TODAY_WEB_URL || 'http://127.0.0.1:4197/Today-public-candidate/'
+const base =
+  process.env.TODAY_WEB_URL ||
+  new URL(process.env.TODAY_WEB_BASE || '/Today-public-candidate/', 'http://127.0.0.1:4197').href
 const scope = new URL(base)
 assert(base.endsWith('/'))
 const record = {
