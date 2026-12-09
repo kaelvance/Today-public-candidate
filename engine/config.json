@@ -1,0 +1,25 @@
+{
+  "geofabrik_index": "https://download.geofabrik.de/index-v1.json",
+  "regions": ["shikoku"],
+  "national_regions": ["hokkaido", "tohoku", "kanto", "chubu", "kansai", "chugoku", "shikoku", "kyushu"],
+  "interval_hours": 24,
+  "schedule_utc": "04:43",
+  "max_diffs_per_run": 14,
+  "stale_days": 7,
+  "tile_degrees": 0.1,
+  "boundaries": {
+    "base": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2026/N03-20260101_{code}_GML.zip",
+    "source": "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html",
+    "area_codes": {
+      "hokkaido": ["01"], "tohoku": ["02", "03", "04", "05", "06", "07"],
+      "kanto": ["08", "09", "10", "11", "12", "13", "14"],
+      "chubu": ["15", "16", "17", "18", "19", "20", "21", "22", "23"],
+      "kansai": ["24", "25", "26", "27", "28", "29", "30"],
+      "chugoku": ["31", "32", "33", "34", "35"], "shikoku": ["36", "37", "38", "39"],
+      "kyushu": ["40", "41", "42", "43", "44", "45", "46", "47"]
+    }
+  },
+  "gsi": { "shikoku": ["36201", "37201", "38201", "39201"] },
+  "rules": "categories.json",
+  "priorities": { "gsi": 100, "osm": 50 }
+}

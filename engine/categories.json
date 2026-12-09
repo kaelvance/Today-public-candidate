@@ -1,0 +1,36 @@
+{
+  "exclude_access": ["private", "no", "permit", "staff", "delivery"],
+  "rules": {
+    "vending": [{"amenity": ["vending_machine"]}],
+    "toilet": [{"amenity": ["toilets"], "toilets": {"not": ["no"]}, "toilets:access": {"not": ["private", "no", "permit", "staff", "delivery"]}}],
+    "convenience": [
+      {"shop": ["convenience"], "toilets": ["yes", "customers", "public", "designated", "permissive"], "toilets:access": {"not": ["private", "no", "permit", "staff", "delivery"]}},
+      {"shop": ["convenience"], "toilets": {"missing": true}, "toilets:access": ["yes", "customers", "public", "permissive"]}
+    ],
+    "coin": [
+      {"amenity": ["parking"], "parking": {"not": ["garage_boxes"]}, "fee": {"not": ["no"]}, "$name": {"regex": "コインパーキング|時間貸|時間制"}},
+      {"amenity": ["parking"], "parking": {"not": ["garage_boxes"]}, "fee": ["yes"], "charge": {"regex": "/\\s*(?:\\d+\\s*)?(?:h|hour|min|minute)s?\\b|(?:分|時間)あたり"}}
+    ],
+    "parking": [{"amenity": ["parking"], "parking": {"not": ["garage_boxes"]}}],
+    "bicycle": [{"amenity": ["bicycle_parking"]}],
+    "wifi": [
+      {"internet_access": ["wlan", "wifi", "wireless"], "internet_access:fee": ["no", "free"], "internet_access:access": {"not": ["private", "no", "permit", "staff", "delivery"]}},
+      {"internet_access:wlan": ["yes"], "internet_access:fee": ["no", "free"], "internet_access:access": {"not": ["private", "no", "permit", "staff", "delivery"]}},
+      {"internet_access": ["wlan", "wifi", "wireless"], "internet_access:fee": {"missing": true}, "internet_access:free": ["yes"], "internet_access:access": {"not": ["private", "no", "permit", "staff", "delivery"]}},
+      {"internet_access:wlan": ["yes"], "internet_access:fee": {"missing": true}, "internet_access:free": ["yes"], "internet_access:access": {"not": ["private", "no", "permit", "staff", "delivery"]}}
+    ],
+    "charging": [{"amenity": ["charging_station", "device_charging_station"]}, {"device_charging": ["yes", "free"]}],
+    "rest": [{"amenity": ["bench", "shelter"]}, {"tourism": ["picnic_site"]}, {"leisure": ["picnic_table"]}],
+    "bin": [{"amenity": ["waste_basket"]}],
+    "shop": [{"shop": ["convenience"]}],
+    "supermarket": [{"shop": ["supermarket"]}],
+    "atm": [{"amenity": ["atm"]}, {"atm": ["yes"]}],
+    "pharmacy": [{"amenity": ["pharmacy"]}, {"healthcare": ["pharmacy"]}],
+    "bench": [{"amenity": ["bench"]}],
+    "water": [{"amenity": ["drinking_water"]}, {"amenity": ["fountain"], "drinking_water": ["yes"]}],
+    "postbox": [{"amenity": ["post_box"]}],
+    "aed": [{"emergency": ["defibrillator"]}],
+    "evacuation": [{"emergency": ["assembly_point", "evacuation_centre"]}, {"amenity": ["shelter"], "shelter_type": ["disaster", "evacuation"]}],
+    "park": [{"leisure": ["park"]}]
+  }
+}
