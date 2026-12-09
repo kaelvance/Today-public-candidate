@@ -14,7 +14,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 80
     env:
       TODAY_WEB_BASE: /Today-public-candidate/today/
     steps:
@@ -42,7 +42,7 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: 3d5decc57b7d64540c1bdd9d09492409da3e22dd
+          ref: 1d3c7c027ee25cc9f6e031db9d3c61a3ef46fd39
           path: .spot-pages
           persist-credentials: false
       - name: Restore Spot collection checkpoint
@@ -50,8 +50,10 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .spot-data
-          key: spot-data-shikoku-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: spot-data-shikoku-v1-
+          key: spot-data-japan-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            spot-data-japan-v2-
+            spot-data-shikoku-v1-
       - name: Collect and validate Spot facility data
         if: github.event_name != 'pull_request'
         working-directory: .spot-pages
@@ -60,19 +62,32 @@ jobs:
           python="$RUNNER_TEMP/spot-python/bin/python"
           "$python" -m pip install --disable-pip-version-check -r engine/requirements.txt
           "$python" -m unittest discover -s tests/data-engine -v
-          "$python" -m engine --work "$GITHUB_WORKSPACE/.spot-data" sync
+          if ! "$python" -m engine --work "$GITHUB_WORKSPACE/.spot-data" sync; then
+            echo "::warning::A data source was unavailable. Previously validated coverage will be checked before publication."
+          fi
           "$python" -m engine --work "$GITHUB_WORKSPACE/.spot-data" export demo > "$RUNNER_TEMP/spot-data-report.json"
-          jq -e '.count > 0 and .bySource.osm > 0 and .benchmark.samples > 0' demo/data-status/stats.json
+          jq -e '.count > 0 and .bySource.osm > 0 and .benchmark.samples > 0 and .benchmark.p95_ms < 100' demo/data-status/stats.json
+          "$python" -m engine.validate demo --require-national | tee "$RUNNER_TEMP/spot-distribution.json"
+          test "$(du -sb demo | cut -f1)" -lt 900000000
+      - name: Save validated Spot distribution report
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: spot-distribution-${{ github.run_id }}
+          path: ${{ runner.temp }}/spot-distribution.json
+          retention-days: 7
       - name: Cache the checked Spot collection
         if: github.event_name != 'pull_request'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .spot-data
-          key: spot-data-shikoku-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: spot-data-japan-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Assemble Spot and Today Pages
-        run: node scripts/assemble-pages.mjs .spot-pages/demo
+        run: |
+          node scripts/assemble-pages.mjs .spot-pages/demo
+          test "$(du -sb dist | cut -f1)" -lt 1000000000
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/public-candidate'
         with:
           path: dist
   deploy:
@@ -99,5 +114,5 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-all-errors "$base/spot/data/index.json" |
             jq -e '.schema == 1 and (.cells | length) > 0'
           curl --fail --silent --show-error "$base/spot/data-status/stats.json" |
-            jq -e '.count > 0 and .bySource.osm > 0'
+            jq -e '.count > 0 and .bySource.osm > 0 and (.distribution | map(select(.count > 0)) | length) == 47'
           curl --fail --silent --show-error "$base/today/" > /dev/null
