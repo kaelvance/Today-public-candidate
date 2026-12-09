@@ -14,7 +14,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: public-browser-${{ github.ref }}
+  group: public-browser-${{ github.ref }}${{ inputs.restore_verified_snapshot && '-snapshot' || '' }}
   cancel-in-progress: false
 jobs:
   build:
@@ -50,6 +50,13 @@ jobs:
           ref: c2464d550f3a1f11a6b47aff459f535015fe76c5
           path: .spot-pages
           persist-credentials: false
+      - name: Check out the validated Spot snapshot
+        if: github.event_name == 'workflow_dispatch' && inputs.restore_verified_snapshot
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          ref: 832c60ab09e9221467313d5140350c3c5916b350
+          path: .spot-facility-snapshot
+          persist-credentials: false
       - name: Restore Spot collection checkpoint
         if: github.event_name != 'pull_request'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -64,7 +71,6 @@ jobs:
         working-directory: .spot-pages
         env:
           RUN_SYNC: ${{ github.event_name != 'workflow_dispatch' || !inputs.restore_verified_snapshot }}
-          VERIFIED_SNAPSHOT: https://github.com/kaelvance/Today-public-candidate/releases/download/spot-japan-snapshot-20261209/verified-japan-data.tar.gz
           VERIFIED_SHA256: b13f17bdcafd1c461590ba8b12eca7b69bb88cf5b2d17b1681828c693a00f7eb
         run: |
           python3 -m venv "$RUNNER_TEMP/spot-python"
@@ -81,8 +87,7 @@ jobs:
               jq -e '([.distribution[] | select(.count > 0)] | length) == 47' demo/data-status/stats.json > /dev/null; then
             echo "Using the SQLite checkpoint with national coverage."
           elif [ "$RUN_SYNC" = false ]; then
-            snapshot="$RUNNER_TEMP/spot-verified-snapshot.tar.gz"
-            curl -fSL --retry 3 --max-time 180 "$VERIFIED_SNAPSHOT" -o "$snapshot"
+            snapshot="$GITHUB_WORKSPACE/.spot-facility-snapshot/verified-japan-data.tar.gz"
             echo "$VERIFIED_SHA256  $snapshot" | sha256sum -c -
             # Use the verified seed in a staging directory before moving the checked result into the site.
             mkdir -p "$RUNNER_TEMP/spot-verified-snapshot"
