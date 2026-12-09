@@ -5,7 +5,9 @@ import unittest
 
 from engine.api import SearchService, parameters, search
 from engine.db import connect, import_snapshot
+from engine.export import export
 from engine.model import OSM_LICENSE, Rules, config, now, record
+from engine.validate import verify
 
 import time
 
@@ -85,6 +87,21 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(self.rules.categorize({"internet_access": "wlan", "internet_access:fee": "yes"}), ())
         self.assertIsNone(osm(3, "施設")["payments"])
         self.assertIsNone(osm(3, "施設")["address"])
+
+    def test_export_preserves_all_cells_and_removes_obsolete_files(self):
+        output = Path(self.temp.name) / "site"
+        self.load([osm(1, "before"), osm(2, "west", lng=133.5249)], 1)
+        with connect(self.path, readonly=True) as conn:
+            first = export(conn, self.path, output, self.config)
+        checked = verify(output, False)
+        self.assertEqual((first["count"], checked["cells"], checked["citiesWithin800m"]["高知"]), (2, 2, 1))
+        self.assertEqual(len(first["distribution"]), 47)
+        self.load([osm(1, "after", version=2)], 2)
+        with connect(self.path, readonly=True) as conn:
+            export(conn, self.path, output, self.config)
+        after = verify(output, False)
+        self.assertEqual((after["count"], after["cells"]), (1, 1))
+        self.assertNotEqual(checked["revision"], after["revision"])
 
 
 if __name__ == "__main__":

@@ -84,12 +84,20 @@ def table(headers, rows):
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
 
+def japan_time(value):
+    if not value:
+        return "未計測"
+    return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(
+        timezone(timedelta(hours=9))
+    ).strftime("%Y/%m/%d %H:%M")
+
+
 def status_page(data):
     perf = data["benchmark"]
     timing = f'{perf["p95_ms"]} ms（{perf["samples"]}件、目標 {perf["target_ms"]} ms）' if perf else "未計測"
     facts = table(("指標", "実測値"), (
-        ("国内の収集済み件数", data["count"]), ("最終同期 (UTC)", data["lastSync"] or "未計測"),
-        ("次回実行予定 (UTC)", data["nextSync"]), ("SQLite論理容量", f'{data["databaseBytes"]:,} B'),
+        ("国内の収集済み件数", data["count"]), ("最終同期（JST）", japan_time(data["lastSync"])),
+        ("次回実行予定（JST）", japan_time(data["nextSync"])), ("SQLite論理容量", f'{data["databaseBytes"]:,} B'),
         ("取得元への通信失敗（再試行を含む）", data["apiErrors"]), ("照合候補（未統合）", data["matchCandidates"]),
         ("データベース検索 p95", timing),
     ))
@@ -106,7 +114,7 @@ def status_page(data):
     categories = table(("カテゴリID", "件数"), data["byCategory"].items())
     sources = table(("情報源", "件数"), ((LICENSES.get(source, (source,))[0], count) for source, count in data["bySource"].items()))
     state = table(("対象", "データ日時", "最終取込", "要更新確認"), (
-        (r["region"], r["source_updated_at"] or "不明", r["synced_at"], "対象" if r["stale"] else "なし")
+        (r["region"], japan_time(r["source_updated_at"]), japan_time(r["synced_at"]), "対象" if r["stale"] else "なし")
         for r in data["sourceStatus"]
     ))
     runs = table(("対象", "状態", "追加", "更新", "削除", "重複", "座標等の不備", "取得時間（ms）"),
@@ -121,7 +129,8 @@ def status_page(data):
 <p>位置を簡略化した都道府県図です。都道府県を選ぶと収録件数が確認できます。</p></section>
 <div class="columns"><section><h2>検索とデータの状態</h2>{facts}<p>SQLite検索 p50 / p95 / p99　<strong>{times}</strong></p></section>
 <section><h2>配信の検証</h2><p><a href="https://github.com/kaelvance/Today-public-candidate/actions/workflows/public-browser.yml">GitHub Actionsの実行結果</a></p>
-<p>無料枠の使用量・利用者のタイル失敗率・利用者の初回表示・地域別成功率は未計測です。</p>
+<p>施設セルの配信容量 <strong>{data["cellBytes"] / 1e6:.1f} MB</strong>（圧縮前）</p>
+<p>無料枠の月間使用量・利用者のタイル失敗率・利用者の初回表示・地域別成功率は未計測です。</p>
 <p>公開データの品質確認用です。利用者の位置情報や閲覧ログは収集していません。</p></section></div>
 <section><h2>情報源と更新状況</h2>{sources}{state}</section>
 <section><h2>直近の実行履歴</h2><div class="scroll">{runs}</div></section>
