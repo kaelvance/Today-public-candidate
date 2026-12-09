@@ -42,7 +42,7 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: 6262aeb98324603cdf7df27449ea6433315341f5
+          ref: 3d5decc57b7d64540c1bdd9d09492409da3e22dd
           path: .spot-pages
           persist-credentials: false
       - name: Restore Spot collection checkpoint

@@ -4,7 +4,7 @@
 
 Spot Experience Revolutionは、公衆トイレ、自動販売機、ゴミ箱、ベンチ、飲料水設備、無料Wi-Fiなどを探せる無料の生活設備マップです。地図の種類は標準・航空写真・ハイブリッドから選べます。四国の収集済み地域では、地図を動かすと周辺の検索結果も更新されます。
 
-現在地は許可後に一度取得します。収集済みの範囲外では、検索時に約100 m単位に丸めたエリアをOverpassに送ります。位置履歴は保存しません。投稿とお気に入りは使用中のブラウザに保存されます。Spot Analyticsは架空のサンプルデータを使い、Spot Data Analyticsは施設収集の実績を表示します。
+現在地は許可後に一度取得します。収集済みの範囲外では、検索時に約100 m単位に丸めたエリアをOverpassに送ります。「飲料水」を選ぶと、飲料水設備だけを照会します。位置履歴は保存しません。投稿とお気に入りは使用中のブラウザに保存されます。Spot Analyticsは架空のサンプルデータを使い、Spot Data Analyticsは施設収集の実績を表示します。
 
 Spot Experience Revolution is a free map for finding public restrooms, vending machines, public bins, benches, drinking water, Wi-Fi, and other everyday amenities. Choose Standard, Aerial, or Hybrid. Moving the map refreshes results in covered areas of Shikoku. Spot requests your location once with permission. Searches outside the collected coverage send an approximate area to Overpass. Contributions and favorites stay in your browser. Spot Analytics uses sample data, and Spot Data Analytics shows facility collection metrics.
 
