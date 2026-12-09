@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from .api import Query, as_facility, metadata, percentile, radius_bounds, search
 from .government import GSI_DOWNLOAD, NOTICE
 from .model import PREFECTURES, encode, now
+from .status import CSS, coverage_map, prefecture_summary
 
 LICENSES = {
     "osm": ("OpenStreetMap contributors / Geofabrik", "ODbL 1.0", "https://www.openstreetmap.org/copyright"),
@@ -35,11 +36,11 @@ def benchmark(conn, samples=250):
     if not values:
         return None
     return {"samples": len(values), "p50_ms": round(percentile(values, .50), 3),
-            "p95_ms": round(percentile(values, .95), 3), "max_ms": round(max(values), 3),
+            "p95_ms": round(percentile(values, .95), 3), "p99_ms": round(percentile(values, .99), 3), "max_ms": round(max(values), 3),
             "target_ms": 100, "method": "SQLite RTree + precise radius and ranking; no application cache; limit 50"}
 
 
-def diagnostics(conn, db_path, settings, perf, rows):
+def diagnostics(conn, db_path, settings, perf, counts):
     states = metadata(conn)
     moment = datetime.now(timezone.utc)
     hours, minutes = map(int, settings["schedule_utc"].split(":"))
@@ -66,10 +67,8 @@ def diagnostics(conn, db_path, settings, perf, rows):
     return {
         "generatedAt": now(), "lastSync": states["lastSync"], "nextSync": next_check.isoformat(),
         "intervalHours": settings["interval_hours"],
-        "count": len(rows), "byPrefecture": dict(Counter(row["prefecture"] or "所属不明" for row in rows)),
-        "prefectures": PREFECTURES,
-        "byCategory": dict(Counter(category for row in rows for category in row["categories"])),
-        "bySource": dict(Counter(row["source"] for row in rows)),
+        "count": sum(counts["source"].values()), "byPrefecture": dict(counts["prefecture"]),
+        "prefectures": PREFECTURES, "byCategory": dict(counts["category"]), "bySource": dict(counts["source"]),
         "matchCandidates": conn.execute("SELECT COUNT(*) FROM match_candidates").fetchone()[0],
         "databaseBytes": conn.execute("PRAGMA page_size").fetchone()[0] * conn.execute("PRAGMA page_count").fetchone()[0],
         "physicalBytes": db_path.stat().st_size,
@@ -94,8 +93,16 @@ def status_page(data):
         ("取得元への通信失敗（再試行を含む）", data["apiErrors"]), ("照合候補（未統合）", data["matchCandidates"]),
         ("データベース検索 p95", timing),
     ))
-    region_rows = [(name, data["byPrefecture"].get(name, "データなし")) for name in (*PREFECTURES, "所属不明")]
-    prefs = table(("都道府県", "収録件数"), region_rows)
+    pref_rows = "".join(
+        f'<tr id="pref-{row["code"]}"><td>{html.escape(row["name"])}</td>'
+        f'<td>{row["count"] if row["count"] is not None else "—"}</td><td>{row["status"]}</td></tr>'
+        for row in data["distribution"]
+    )
+    prefs = "<table><thead><tr><th>都道府県</th><th>収録件数</th><th>配信状況</th></tr></thead><tbody>" + pref_rows + "</tbody></table>"
+    plan = coverage_map(data["distribution"])
+    covered = sum(row["count"] is not None for row in data["distribution"])
+    schedule = datetime.fromisoformat(data["nextSync"]).astimezone(timezone(timedelta(hours=9))).strftime("%m/%d %H:%M")
+    times = f'{perf["p50_ms"]} / {perf["p95_ms"]} / {perf["p99_ms"]} ms' if perf else "未計測"
     categories = table(("カテゴリID", "件数"), data["byCategory"].items())
     sources = table(("情報源", "件数"), ((LICENSES.get(source, (source,))[0], count) for source, count in data["bySource"].items()))
     state = table(("対象", "データ日時", "最終取込", "要更新確認"), (
@@ -107,10 +114,17 @@ def status_page(data):
                  for r in data["recentRuns"]))
     return f"""<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Spot Data Analytics</title><link rel="stylesheet" href="status.css">
-<main><a href="../">Spotへ戻る</a><h1>Spot Data Analytics</h1>
-<p>データ収集・検索の実測値です。収集済みの地域だけを集計し、カテゴリは複数登録を含みます。</p>
-{facts}<h2>情報源と更新状況</h2>{sources}{state}
-<h2>直近の実行履歴</h2><div class="scroll">{runs}</div>
+<main><header><a href="../">Spotへ戻る</a><h1>Spot Data Analytics</h1><p>公開施設データの配信・更新・検索性能</p></header>
+<dl class="metrics"><div><dt>国内の収録施設</dt><dd>{data["count"]:,}件</dd></div>
+<div><dt>配信済み都道府県</dt><dd>{covered} / 47</dd></div><div><dt>次回更新予定（JST）</dt><dd>{schedule}</dd></div></dl>
+<section><h2>全国の配信状況</h2>{plan}<div class="legend"><span class="published">配信済み</span><span class="failed">更新失敗</span><span>未収集</span></div>
+<p>位置を簡略化した都道府県図です。都道府県を選ぶと収録件数が確認できます。</p></section>
+<div class="columns"><section><h2>検索とデータの状態</h2>{facts}<p>SQLite検索 p50 / p95 / p99　<strong>{times}</strong></p></section>
+<section><h2>配信の検証</h2><p><a href="https://github.com/kaelvance/Today-public-candidate/actions/workflows/public-browser.yml">GitHub Actionsの実行結果</a></p>
+<p>無料枠の使用量・利用者のタイル失敗率・利用者の初回表示・地域別成功率は未計測です。</p>
+<p>公開データの品質確認用です。利用者の位置情報や閲覧ログは収集していません。</p></section></div>
+<section><h2>情報源と更新状況</h2>{sources}{state}</section>
+<section><h2>直近の実行履歴</h2><div class="scroll">{runs}</div></section>
 <div class="columns"><section><h2>都道府県別</h2>{prefs}</section><section><h2>カテゴリ別</h2>{categories}</section></div>
 <h2>データの出典と取得</h2><ul>
 <li><a href="{LICENSES["osm"][2]}">© OpenStreetMap contributors</a> / Geofabrik（ODbL 1.0）。
@@ -122,37 +136,64 @@ def status_page(data):
 
 
 def export(conn, db_path, output, settings):
-    rows = [as_facility(row) for row in conn.execute("SELECT * FROM facilities WHERE removed_at IS NULL ORDER BY id")]
-    if not rows:
-        raise ValueError("refusing to publish an empty database")
-    stats = diagnostics(conn, db_path, settings, benchmark(conn), rows)
     step = settings["tile_degrees"]
     data = output / "data"
     staging = output / ".data-stage"
     if staging.exists():
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
-    cells = {}
-    for row in rows:
-        key = f'{math.floor(row["lng"] / step)}_{math.floor(row["lat"] / step)}'
-        cells.setdefault(key, []).append(row)
-    revision = hashlib.sha256(encode(rows).encode()).hexdigest()[:18]
-    (staging / "cells").mkdir()
-    for key, values in cells.items():
-        (staging / "cells" / f"{key}.json").write_text(encode({"revision": revision, "items": values}), encoding="utf-8")
+    cell_dir = staging / "cells"
+    cell_dir.mkdir()
+    digest = hashlib.sha256()
+    counts = {name: Counter() for name in ("source", "category", "prefecture")}
+    # Store only keys and IDs in temporary SQLite storage. Serialize one cell at a time.
+    conn.execute("CREATE TEMP TABLE export_ids (x INTEGER, y INTEGER, id INTEGER, PRIMARY KEY (x,y,id)) WITHOUT ROWID")
+    ids = conn.execute("SELECT id,lng,lat FROM facilities WHERE removed_at IS NULL")
+    conn.executemany("INSERT INTO export_ids VALUES (?,?,?)", (
+        (math.floor(lng / step), math.floor(lat / step), facility_id) for facility_id, lng, lat in ids
+    ))
+    cells = []
+    with gzip.open(staging / "osm.ndjson.gz", "wt", encoding="utf-8") as osm_file, gzip.open(
+        staging / "gsi.ndjson.gz", "wt", encoding="utf-8"
+    ) as gsi_file:
+        for x, y in conn.execute("SELECT DISTINCT x,y FROM export_ids ORDER BY x,y"):
+            key = f"{x}_{y}"
+            cells.append(key)
+            with (cell_dir / f"{key}.json").open("w", encoding="utf-8") as target:
+                target.write('{"revision":"000000000000000000","items":[')
+                separator = ""
+                for raw in conn.execute("""SELECT facilities.* FROM export_ids JOIN facilities USING(id)
+                    WHERE x=? AND y=? ORDER BY id""", (x, y)):
+                    row = as_facility(raw)
+                    counts["source"][row["source"]] += 1
+                    counts["category"].update(row["categories"])
+                    counts["prefecture"][row["prefecture"] or "所属不明"] += 1
+                    line = encode(row)
+                    digest.update(line.encode())
+                    (osm_file if row["source"] == "osm" else gsi_file).write(line + "\n")
+                    target.write(separator + line)
+                    separator = ","
+                target.write("]}")
+    conn.execute("DROP TABLE export_ids")
+    if not cells:
+        raise ValueError("refusing to publish an empty database")
+    revision = digest.hexdigest()[:18]
+    for key in cells:
+        with (cell_dir / f"{key}.json").open("r+b") as target:
+            target.seek(len(b'{"revision":"'))
+            target.write(revision.encode("ascii"))
+    stats = diagnostics(conn, db_path, settings, benchmark(conn), counts)
     coverage = [json.loads(row[0]) for row in conn.execute(
         "SELECT coverage FROM sync_state WHERE coverage IS NOT NULL ORDER BY region"
     )]
+    imported_regions = {row[0] for row in conn.execute("SELECT region FROM sync_state WHERE coverage IS NOT NULL")}
+    stats["distribution"] = prefecture_summary(stats, settings, imported_regions)
+    stats["cellBytes"] = sum(path.stat().st_size for path in cell_dir.iterdir())
     (staging / "index.json").write_text(encode({
         "schema": 1, "revision": revision, "step": step, "cells": sorted(cells),
         "coverage": coverage, "updatedAt": stats["lastSync"],
         "sources": stats["sourceStatus"], "licenses": LICENSES,
     }), encoding="utf-8")
-    for source in ("osm", "gsi"):
-        with gzip.open(staging / f"{source}.ndjson.gz", "wt", encoding="utf-8", compresslevel=6) as target:
-            for row in rows:
-                if row["source"] == source:
-                    target.write(encode(row) + "\n")
     if data.exists():
         shutil.rmtree(data)
     staging.replace(data)
@@ -160,13 +201,5 @@ def export(conn, db_path, output, settings):
     analytic.mkdir(parents=True, exist_ok=True)
     (analytic / "stats.json").write_text(encode(stats), encoding="utf-8")
     (analytic / "index.html").write_text(status_page(stats), encoding="utf-8")
-    (analytic / "status.css").write_text(
-        "body{font:16px system-ui,sans-serif;color:#142341;background:#eff3f9;margin:0}"
-        "main{max-width:1000px;margin:auto;padding:26px}a{color:#194fdb}h2{margin-top:32px}"
-        "td,th{padding:8px 12px;text-align:left;border-bottom:1px solid #d1dded}"
-        "table{border-collapse:collapse;width:100%;background:#fff}th{color:#233e75}"
-        ".columns{display:grid;grid-template-columns:1fr 1fr;gap:20px}.scroll{overflow:auto}"
-        "@media(max-width:580px){main{padding:16px}.columns{display:block}td,th{padding:6px}}",
-        encoding="utf-8",
-    )
+    (analytic / "status.css").write_text(CSS, encoding="utf-8")
     return stats

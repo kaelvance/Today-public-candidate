@@ -1,6 +1,6 @@
 # Spot Data Engine
 
-四国のGeofabrik地域抽出と、四国4県の県庁所在地が登録した国土地理院の指定緊急避難場所・指定避難所を収集します。元データのIDと情報源を保持し、SQLiteに保存します。Spot本番マップは、配信された約10 km四方のファイルを必要な範囲だけ取得します。四国の検索では、端末内で半径・カテゴリ・距離順を処理します。データ収録範囲の外や通信障害時は、従来のOverpass検索へ切り替わります。
+Geofabrikの日本8地域を対象とし、四国4県の県庁所在地が登録した国土地理院の指定緊急避難場所・指定避難所を収集します。元データのIDと情報源を保持し、SQLiteに保存します。Spot本番マップは、配信された緯度・経度0.025度単位（日本で約2〜3 km四方）のファイルを必要な範囲だけ取得します。収集済みの地域では、端末内で半径・カテゴリ・距離順を処理します。データ収録範囲の外や通信障害時は、従来のOverpass検索へ切り替わります。
 
 ## 収集とAPI
 
@@ -42,4 +42,4 @@ GitHub Pagesのワークフローを毎日04:43 UTC（日本時間13:43）の予
 
 `config.json` の `national_regions` にGeofabrikの日本地域8区分があります。単独地域は `python -m engine sync --region chugoku` のように使います。同じ作業ディレクトリで複数地域を有効化すると施設IDは共通で管理されます。PyOsmiumは地域別に実行し、大規模地域でメモリが不足する場合は `--location-storage sparse_file_array,/path/to/osmium-index` を使えます。地域間で書き込み処理を並行する場合は作業DBを分離し、検証後に統合してください。
 
-四国の試験配信には既存の無料GitHub Pagesと公開リポジトリの標準Actionsランナーを使います。Pagesはサイト1 GB上限と月100 GBの目安があります。全国は地域ごとに取得量・メモリ・配信帯域・データの更新遅延を確認してから追加します。同じ無料枠に収まらない場合は、地域別の配信やローカル収集と圧縮済み地域ファイルを使用します。公開サイトの検索用APIサーバーの常時運用は別の実行環境が必要です。[GitHub Pagesの制限](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) · [GitHub Actionsの料金](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+四国の試験配信には既存の無料GitHub Pagesと公開リポジトリの標準Actionsランナーを使います。Pagesはサイト1 GB上限と月100 GBの目安があります。全国版は47都道府県と指定20都市の施設データを検査し、公開ファイルがPagesの容量枠に収まる場合に配備します。同じ無料枠に収まらない場合は、地域別の配信やローカル収集と圧縮済み地域ファイルを使用します。公開サイトの検索用APIサーバーの常時運用は別の実行環境が必要です。[GitHub Pagesの制限](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) · [GitHub Actionsの料金](https://docs.github.com/en/billing/concepts/product-billing/github-actions)

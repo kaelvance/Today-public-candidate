@@ -125,6 +125,10 @@ def acquire_pbf(directory, region, urls, current, settings, http, seed):
     original = directory / f"{current}.osm.pbf"
     if current is not None and remote < current:
         raise ValueError("upstream replication sequence moved backward")
+    checkpoint = directory / f"{remote}.osm.pbf"
+    if (current is None or not original.exists()) and checkpoint.is_file() and pbf_state(checkpoint) == (remote, remote_time):
+        # A validated extract can survive an interruption before its DB transaction.
+        return checkpoint, remote, remote_time
     if current is None or not original.exists():
         if seed and seed.exists():
             latest = seed
@@ -190,7 +194,7 @@ class Prefectures:
             if not path.exists():
                 http.get(settings["base"].format(code=code), path, resume=True)
             with zipfile.ZipFile(path) as archive:
-                names = [name for name in archive.namelist() if name.endswith(".geojson")]
+                names = [name for name in archive.namelist() if name.lower().endswith(f"_{code}.geojson")]
                 if len(names) != 1:
                     raise ValueError("expected one GeoJSON file in the N03 ZIP")
                 data = json.loads(archive.read(names[0]))
@@ -291,10 +295,19 @@ def sync(work, db_path, settings, regions, seed_directory=None, storage="flex_me
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         http = Download()
         index_path = sources / "geofabrik-index.json"
-        http.get(settings["geofabrik_index"], index_path, conditional=True)
+        started_at, started = now(), time.monotonic()
+        try:
+            http.get(settings["geofabrik_index"], index_path, conditional=True)
+        except (URLError, OSError) as error:
+            with connect(db_path) as conn, conn:
+                for region in regions:
+                    save_run(conn, region, started_at, started, "failed", f"Geofabrik index: {error}"[:300],
+                             api_errors=http.errors if region == regions[0] else 0)
+            raise
         features = {f["properties"]["id"]: f for f in json.loads(index_path.read_text())["features"]
                     if f["properties"].get("parent") == "japan"}
         rules = Rules(settings["rules_file"])
+        failures = []
         with connect(db_path) as conn:
             for region in regions:
                 directory = sources / region
@@ -332,7 +345,10 @@ def sync(work, db_path, settings, regions, seed_directory=None, storage="flex_me
                     with conn:
                         save_run(conn, region, started_at, started, "failed", str(error)[:300],
                                  api_errors=http.errors - initial_errors)
-                    raise
+                    failures.append(region)
+                    print(f"{region}: {error}", flush=True)
             municipalities = [code for region in regions for code in settings.get("gsi", {}).get(region, ())]
             import_gsi(conn, sources, municipalities, http, settings["priorities"])
+        if failures:
+            raise RuntimeError(f"sync failed for {', '.join(failures)}; last committed records retained")
         return db_path

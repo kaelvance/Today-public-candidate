@@ -1,12 +1,12 @@
 {
   "geofabrik_index": "https://download.geofabrik.de/index-v1.json",
-  "regions": ["shikoku"],
+  "regions": ["shikoku", "chugoku", "hokkaido", "tohoku", "kanto", "chubu", "kansai", "kyushu"],
   "national_regions": ["hokkaido", "tohoku", "kanto", "chubu", "kansai", "chugoku", "shikoku", "kyushu"],
   "interval_hours": 24,
   "schedule_utc": "04:43",
   "max_diffs_per_run": 14,
   "stale_days": 7,
-  "tile_degrees": 0.1,
+  "tile_degrees": 0.025,
   "boundaries": {
     "base": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2026/N03-20260101_{code}_GML.zip",
     "source": "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html",
