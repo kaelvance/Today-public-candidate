@@ -54,7 +54,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && inputs.restore_verified_snapshot
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: 832c60ab09e9221467313d5140350c3c5916b350
+          ref: ca6bd0bef36e6582491f72bebf686b18ab75a80f
           path: .spot-facility-snapshot
           persist-credentials: false
       - name: Restore Spot collection checkpoint
@@ -87,7 +87,8 @@ jobs:
               jq -e '([.distribution[] | select(.count > 0)] | length) == 47' demo/data-status/stats.json > /dev/null; then
             echo "Using the SQLite checkpoint with national coverage."
           elif [ "$RUN_SYNC" = false ]; then
-            snapshot="$GITHUB_WORKSPACE/.spot-facility-snapshot/verified-japan-data.tar.gz"
+            snapshot="$RUNNER_TEMP/spot-verified.tar.gz"
+            cat "$GITHUB_WORKSPACE"/.spot-facility-snapshot/spot-zip-part-* > "$snapshot"
             echo "$VERIFIED_SHA256  $snapshot" | sha256sum -c -
             # Use the verified seed in a staging directory before moving the checked result into the site.
             mkdir -p "$RUNNER_TEMP/spot-verified-snapshot"
