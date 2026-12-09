@@ -4,15 +4,17 @@ on:
     branches: [public-candidate]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '43 4 * * *'
 permissions:
   contents: read
 concurrency:
   group: public-browser-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       TODAY_WEB_BASE: /Today-public-candidate/today/
     steps:
@@ -40,9 +42,33 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: 1f800d0ed2d5b7ff6eeb8df2b908434884de66e3
+          ref: cb96b1952691f3cca877a78e5ba23d563fc17366
           path: .spot-pages
           persist-credentials: false
+      - name: Restore Spot collection checkpoint
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .spot-data
+          key: spot-data-shikoku-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: spot-data-shikoku-v1-
+      - name: Collect and validate Spot facility data
+        if: github.event_name != 'pull_request'
+        working-directory: .spot-pages
+        run: |
+          python3 -m venv "$RUNNER_TEMP/spot-python"
+          python="$RUNNER_TEMP/spot-python/bin/python"
+          "$python" -m pip install --disable-pip-version-check -r engine/requirements.txt
+          "$python" -m unittest discover -s tests/data-engine -v
+          "$python" -m engine --work "$GITHUB_WORKSPACE/.spot-data" sync
+          "$python" -m engine --work "$GITHUB_WORKSPACE/.spot-data" export demo > "$RUNNER_TEMP/spot-data-report.json"
+          jq -e '.count > 0 and .bySource.osm > 0 and .benchmark.samples > 0' demo/data-status/stats.json
+      - name: Cache the checked Spot collection
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: .spot-data
+          key: spot-data-shikoku-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Assemble Spot and Today Pages
         run: node scripts/assemble-pages.mjs .spot-pages/demo
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
@@ -65,3 +91,13 @@ jobs:
       - name: Deploy qualified static bundle
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Check the deployed Spot catalog and Today page
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          base="${PAGES_URL%/}"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$base/spot/data/index.json" |
+            jq -e '.schema == 1 and (.cells | length) > 0'
+          curl --fail --silent --show-error "$base/spot/data-status/stats.json" |
+            jq -e '.count > 0 and .bySource.osm > 0'
+          curl --fail --silent --show-error "$base/today/" > /dev/null
