@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       restore_verified_snapshot:
-        description: "Publish the verified nationwide bootstrap snapshot if the sync checkpoint is incomplete"
+        description: 'Publish the verified nationwide bootstrap snapshot if the sync checkpoint is incomplete'
         type: boolean
         default: false
   schedule:
