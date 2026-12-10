@@ -4,7 +4,8 @@ const b=await chromium.launch({executablePath:process.env.SPOT_CHROMIUM_EXEC,arg
 try{
  const p=await b.newPage({...devices['iPhone 14'],deviceScaleFactor:1,serviceWorkers:'block',reducedMotion:'no-preference'});
  await p.goto(process.env.SPOT_URL || 'http://127.0.0.1:4183/Today-public-candidate/spot/');
- await p.locator('.spot-open').first().waitFor();
+ await p.locator('.sheet-handle').waitFor();
+ await p.waitForFunction(() => document.querySelector('.sidebar').getBoundingClientRect().height > 200);
  const panel=p.locator('.sidebar');
  const handle=await p.locator('.sheet-handle').boundingBox();
  const x=Math.floor(handle.x+handle.width/2),y=Math.floor(handle.y+handle.height/2);
