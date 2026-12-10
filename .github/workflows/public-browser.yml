@@ -47,7 +47,7 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: d70171030cedd85f58f9af1b89d7623770574091
+          ref: ca966ddb2e00707b9c15aa38a37664bc1c067ac4
           path: .spot-pages
           persist-credentials: false
       - name: Rebuild Spot and check touch regressions
@@ -57,6 +57,19 @@ jobs:
           node --test frontend/unit.test.mjs
           node frontend/build.mjs
           test -z "$(git status --porcelain -- demo)"
+      - name: Check the Spot sheet release animation
+        if: github.event_name == 'pull_request'
+        env:
+          SPOT_URL: http://127.0.0.1:4179/Today-public-candidate/spot/
+        run: |
+          site="$RUNNER_TEMP/spot-motion-site"
+          mkdir -p "$site/Today-public-candidate"
+          ln -s "$GITHUB_WORKSPACE/.spot-pages/demo" "$site/Today-public-candidate/spot"
+          python3 -m http.server 4179 --bind 127.0.0.1 --directory "$site" > /dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail "$SPOT_URL" > /dev/null
+          node .spot-pages/frontend/sheet-motion.qa.mjs
       - name: Check out the validated Spot snapshot
         if: github.event_name == 'workflow_dispatch' && inputs.restore_verified_snapshot
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
