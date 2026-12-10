@@ -74,19 +74,25 @@ const camera = page => page.evaluate(() => {
   return { zoom: map.getZoom(), bearing: map.getBearing(), lng, lat, movement };
 });
 
-async function mapPoint(page, desiredRadius = 35) {
-  return page.evaluate(radius => {
+async function mapPoint(page, desiredRadius = 35, avoidPins = false) {
+  return page.evaluate(({ radius, avoidPins }) => {
     const hit = (x, y) => document.elementFromPoint(x, y)?.matches('.maplibregl-canvas');
     const width = window.innerWidth, height = window.innerHeight;
     for (let y = 150; y < height - 64; y += 12) {
       for (const f of [0.49, 0.43, 0.55]) {
         const x = Math.round(width * f);
-        if ([[-radius, 0], [radius, 0], [0, -24], [0, 24], [0, 0]]
-          .every(([dx, dy]) => hit(x + dx, y + dy))) return { x, y };
+        if (![[-radius, 0], [radius, 0], [0, -24], [0, 24], [0, 0]]
+          .every(([dx, dy]) => hit(x + dx, y + dy))) continue;
+        if (avoidPins) {
+          const map = window.__spotQA.map;
+          const layers = ['facility-pins', 'selected-pin', 'clusters'].filter(layer => map.getLayer(layer));
+          if (layers.length && map.queryRenderedFeatures([x, y], { layers }).length) continue;
+        }
+        return { x, y };
       }
     }
     throw new Error('The visible map has no touchable two-finger area');
-  }, desiredRadius);
+  }, { radius: desiredRadius, avoidPins });
 }
 
 async function pinch(page, touch, start, end, angle = 0) {
@@ -192,7 +198,7 @@ for (const name of engines) {
     await input.path(Array.from({ length: 10 }, (_, i) => [coords(p.x - i * 5, p.y + i * 2)]));
     report.pan = +(Math.abs((await camera(page)).lng - rotated.lng)).toFixed(6);
     assert(report.pan > 0.00001, 'One-finger pan');
-    const tap = await mapPoint(page);
+    const tap = await mapPoint(page, 22, true);
     before = await camera(page);
     await input.tap(tap);
     await wait(page, 68);
