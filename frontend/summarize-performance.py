@@ -46,6 +46,8 @@ def report(root, before_release, after_release, baseline_stats):
         timings = [read(path)["webkit"]["frameTiming"]["p95FrameMs"]
                    for path in (root / "webkit-frame").glob(version + "*/*-results.json")]
         webkit.append(round(median(timings)) if timings else None)
+    runtime_path = root / "runtime-profile.json"
+    runtime = read(runtime_path) if runtime_path.exists() else {}
     overview = [
         row("初回の本文描画 FCP 中央値（ms）", lambda s: s["cold"]["fcp"]),
         row("初回施設表示 中央値（ms）", lambda s: s["cold"]["list"]),
@@ -57,6 +59,14 @@ def report(root, before_release, after_release, baseline_stats):
         row("初回の施設データ転送 中央値（KiB）", lambda s: data_group(s, "bytes")/1024, 1),
         row("施設データの応答からJSON利用可まで 各試行のp95中央値（ms）",
             lambda s: p95(s["cold"]["dataDecode"])),
+        row("初回施設データのTTFB 各試行の最大p95の中央値（ms）", lambda s:
+            max((s["phases"]["cold"].get(key, {}).get("ttfbP95") or 0) for key in ("catalog", "startup", "cells"))),
+        dict(label="初回施設表示までのChromium JavaScript処理（1試行、ms）",
+             before=runtime.get("before", {}).get("coldListScriptMs"),
+             after=runtime.get("after", {}).get("coldListScriptMs")),
+        dict(label="初回施設表示までのChromiumメインスレッド処理（1試行、ms）",
+             before=runtime.get("before", {}).get("coldListMainThreadMs"),
+             after=runtime.get("after", {}).get("coldListMainThreadMs")),
         row("標準地図のタイルTTFB 各試行のp95中央値（ms）",
             lambda s: s["phases"]["cold"]["tiles"]["ttfbP95"]),
         row("決定済みカテゴリ操作から2描画フレーム 各試行のp95中央値（ms）",
@@ -80,7 +90,7 @@ def report(root, before_release, after_release, baseline_stats):
         row("撮影画像のリクエスト失敗数 中央値", lambda s: aerial(s, "aerial", "failed")),
     ]
     return {"beforeVersion": before_release, "afterVersion": after_release,
-            "environment": "クラウドのChromium、iPhone相当ビューポート、DPR 2、ソフトウェア描画、CPU 2倍スロットリング、遅延65 ms・下り8 Mbps。同じ固定施設データで各3試行。ゲートウェイの実転送と外部タイルのブラウザ転送を集計。WebKitのフレーム計測はソフトウェア描画・別試行です。",
+            "environment": "クラウドのChromium、iPhone相当ビューポート、DPR 2、ソフトウェア描画、CPU 2倍スロットリング、遅延65 ms・下り8 Mbps。同じ固定施設データで各3試行。ゲートウェイの実転送と外部タイルのブラウザ転送を集計。WebKitのフレーム計測はソフトウェア描画・別試行です。JavaScriptとメインスレッド処理はDPR 1・スロットリングなしの1試行で、開発者プロトコルの累積時間を計測しました。",
             "baselineSQLiteP95Ms": baseline_stats["benchmark"]["p95_ms"], "overview": overview, "modes": modes}
 
 
