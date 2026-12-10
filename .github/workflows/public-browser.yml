@@ -47,9 +47,16 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: c2464d550f3a1f11a6b47aff459f535015fe76c5
+          ref: d70171030cedd85f58f9af1b89d7623770574091
           path: .spot-pages
           persist-credentials: false
+      - name: Rebuild Spot and check touch regressions
+        working-directory: .spot-pages
+        run: |
+          git fetch --depth=1 origin c2464d550f3a1f11a6b47aff459f535015fe76c5
+          node --test frontend/unit.test.mjs
+          node frontend/build.mjs
+          test -z "$(git status --porcelain -- demo)"
       - name: Check out the validated Spot snapshot
         if: github.event_name == 'workflow_dispatch' && inputs.restore_verified_snapshot
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
