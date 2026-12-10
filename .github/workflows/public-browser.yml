@@ -47,13 +47,12 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: ca966ddb2e00707b9c15aa38a37664bc1c067ac4
+          ref: 531455a336e0719a7fd28c0c6b79e3d3ad3376c9
           path: .spot-pages
           persist-credentials: false
-      - name: Rebuild Spot and check touch regressions
+      - name: Rebuild Spot and check frontend units
         working-directory: .spot-pages
         run: |
-          git fetch --depth=1 origin c2464d550f3a1f11a6b47aff459f535015fe76c5
           node --test frontend/unit.test.mjs
           node frontend/build.mjs
           test -z "$(git status --porcelain -- demo)"
@@ -128,9 +127,23 @@ jobs:
             echo "::error::The nationwide synchronization has not produced all 47 prefectures."
             exit 1
           fi
+          "$python" -m engine.startup demo --performance-report frontend/performance-lab.json
           jq -e '.count > 0 and .bySource.osm > 0 and .benchmark.samples > 0 and .benchmark.p95_ms < 100' demo/data-status/stats.json
           "$python" -m engine.validate demo --require-national | tee "$RUNNER_TEMP/spot-distribution.json"
           test "$(du -sb demo | cut -f1)" -lt 900000000
+      - name: Guard Spot interaction and transfer budgets
+        env:
+          SPOT_URL: http://127.0.0.1:4181/Today-public-candidate/spot/
+          SPOT_PERF_FIXTURE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: |
+          site="$RUNNER_TEMP/spot-performance-site"
+          mkdir -p "$site/Today-public-candidate"
+          ln -s "$GITHUB_WORKSPACE/.spot-pages/demo" "$site/Today-public-candidate/spot"
+          python3 -m http.server 4181 --bind 127.0.0.1 --directory "$site" > /dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 5 --retry-connrefused --silent --fail "$SPOT_URL" > /dev/null
+          node .spot-pages/frontend/performance-gate.mjs
       - name: Save validated Spot distribution report
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
