@@ -24,6 +24,7 @@ python3 -m unittest discover -s tests/data-engine
 npm ci --prefix frontend
 npm exec --prefix frontend -- playwright-core install --with-deps chromium webkit
 SPOT_URL=http://localhost:4183/Today-public-candidate/spot/ npm --prefix frontend run test:browser
+SPOT_URL=http://localhost:4183/Today-public-candidate/spot/ npm --prefix frontend run test:motion
 ```
 
 ## 配備の復元

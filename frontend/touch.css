@@ -25,6 +25,7 @@
   .experience .sheet-collapsed .sheet-handle { height: 74px; padding-top: 10px; }
   .experience .sheet-stowed .handle-summary { display: none; }
   .experience .sheet-stowed .sidebar { pointer-events: none; }
+  .experience .workbench[data-settling] .sidebar { transition: none; }
   .experience .sheet-stowed:not([data-dragging]) .sidebar {
     border-color: transparent;
     background: transparent;

@@ -31,6 +31,8 @@ export function useSpotBottomSheet(React) {
   const settings = useRef();
   const drag = useRef();
   const frame = useRef(0);
+  const settleOffset = useRef(null);
+  const snapAnimation = useRef(null);
   const suppressClick = useRef(false);
   const heights = sheetHeights(metrics.height, metrics.toolbarBottom);
   const height = metrics.mobile && metrics.height ? heights[sheet] : 0;
@@ -51,6 +53,8 @@ export function useSpotBottomSheet(React) {
 
   function start(id, y, time) {
     if (!settings.current.mobile || drag.current) return false;
+    snapAnimation.current?.cancel();
+    workbench.current?.removeAttribute('data-settling');
     suppressClick.current = false;
     drag.current = { id, y, last: y, time, speed: 0 };
     return true;
@@ -78,13 +82,60 @@ export function useSpotBottomSheet(React) {
     });
   }
 
+  function animateSnap() {
+    const root = workbench.current;
+    const offset = settleOffset.current;
+    if (offset === null) return;
+    settleOffset.current = null;
+    resetDrag();
+    const sidebar = root?.querySelector('.sidebar');
+    if (!sidebar?.animate || Math.abs(offset) < 1 ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root?.removeAttribute('data-settling');
+      return;
+    }
+    const animation = sidebar.animate([
+      { transform: `translate3d(0, ${offset}px, 0)` },
+      { transform: 'translate3d(0, 0, 0)' },
+    ], { duration: 210, easing: 'cubic-bezier(.2,.78,.28,1)' });
+    snapAnimation.current = animation;
+    const clear = () => {
+      if (snapAnimation.current !== animation) return;
+      snapAnimation.current = null;
+      root.removeAttribute('data-settling');
+    };
+    animation.finished.then(clear, clear);
+  }
+
+  function finishDrag(next) {
+    const active = drag.current;
+    if (!active) return;
+    const { sheet, heights, height } = settings.current;
+    if (active.distance === undefined) {
+      resetDrag();
+      return;
+    }
+    // Commit the new layout before painting, then animate from the dragged
+    // position. The temporary oversized drag layout must never animate its height.
+    const visibleHeight = limit(height + active.distance, heights.stowed, heights.expanded);
+    settleOffset.current = heights[next] - visibleHeight;
+    workbench.current?.setAttribute('data-settling', '');
+    cancelAnimationFrame(frame.current);
+    frame.current = 0;
+    drag.current = undefined;
+    if (next === sheet) animateSnap();
+    else setSheet(next);
+  }
+
+  function cancelDrag() {
+    finishDrag(settings.current.sheet);
+  }
+
   function end(id, y, time) {
     const active = drag.current;
     if (!active || active.id !== id) return;
     const { sheet, heights } = settings.current;
-    const next = snapSheet(sheet, heights, active.y - y, time - active.time < 96 ? active.speed : 0);
-    resetDrag();
-    if (next !== sheet) setSheet(next);
+    finishDrag(snapSheet(sheet, heights, active.y - y, time - active.time < 96 ? active.speed : 0));
   }
 
   useLayoutEffect(() => {
@@ -122,7 +173,7 @@ export function useSpotBottomSheet(React) {
     let pull;
     const touchStart = event => {
       if (event.touches.length !== 1) {
-        if (pull?.claimed) resetDrag();
+        if (pull?.claimed) cancelDrag();
         pull = undefined;
         return;
       }
@@ -153,7 +204,7 @@ export function useSpotBottomSheet(React) {
       if (pull?.claimed) {
         const finger = Array.from(event.changedTouches).find(touch => touch.identifier === pull.id);
         if (finger && event.type !== 'touchcancel') end('list', finger.clientY, event.timeStamp);
-        else resetDrag();
+        else cancelDrag();
       }
       pull = undefined;
     };
@@ -178,14 +229,18 @@ export function useSpotBottomSheet(React) {
       app.removeEventListener('focusout', resize);
       window.removeEventListener('resize', resize);
       app.style.removeProperty('--app-height');
+      snapAnimation.current?.cancel();
       resetDrag();
     };
   }, []);
-  useLayoutEffect(() => measure.current?.(), [sheet]);
+  useLayoutEffect(() => {
+    measure.current?.();
+    animateSnap();
+  }, [sheet]);
 
   return { sheet, setSheet, workbench, ...metrics, height,
     desktopPadding: Math.min(426, Math.max(336, metrics.width * 0.29)) + 22,
-    step, suppressClick, resetDrag,
+    step, suppressClick, resetDrag: cancelDrag,
     press(event) {
       if (event.button === 0 && event.isPrimary && start(event.pointerId, event.clientY, event.timeStamp))
         event.currentTarget.setPointerCapture(event.pointerId);
