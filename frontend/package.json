@@ -6,7 +6,8 @@
     "build": "node build.mjs",
     "test": "node --test unit.test.mjs",
     "test:browser": "node gestures.qa.mjs",
-    "test:motion": "node sheet-motion.qa.mjs"
+    "test:motion": "node sheet-motion.qa.mjs",
+    "test:performance": "node performance-gate.mjs"
   },
   "devDependencies": {
     "playwright-core": "1.65.2"

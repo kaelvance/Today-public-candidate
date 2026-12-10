@@ -1,17 +1,19 @@
-import { useSpotBottomSheet } from "./spot-sheet-a834a9e1ae29.mjs";
+import { preserveVisitedShell } from "./offline-shell-a3bfb3ccc24a.mjs";
+import { createFacilityData } from "./facility-data-a3bfb3ccc24a.mjs";
+import { useSpotBottomSheet } from "./spot-sheet-a3bfb3ccc24a.mjs";
 const __vite__mapDeps = (
   i,
   m = __vite__mapDeps,
   d = m.f ||
     (m.f = [
-      "assets/MapCanvas-a834a9e1ae29.js",
-      "assets/index-a834a9e1ae29.js",
+      "assets/MapCanvas-a3bfb3ccc24a.js",
+      "assets/index-a3bfb3ccc24a.js",
       "assets/index-pp4rInl1.css",
-      "assets/theme-a834a9e1ae29.js",
+      "assets/theme-a3bfb3ccc24a.js",
       "assets/MapCanvas-qvkd0SPb.css",
     ]),
 ) => i.map((i) => d[i]);
-import { n as e, r as t, t as n } from "./index-a834a9e1ae29.js";
+import { n as e, r as t, t as n } from "./index-a3bfb3ccc24a.js";
 import {
   A as r,
   C as i,
@@ -47,7 +49,7 @@ import {
   w as le,
   x as T,
   y as ue,
-} from "./theme-a834a9e1ae29.js";
+} from "./theme-a3bfb3ccc24a.js";
 var de = {
   name: `arrow-down-up`,
   size: 24,
@@ -536,15 +538,7 @@ var q = c(Qe),
 $e.node;
 var et = c($e),
   J = t(),
-  tt = `/Today-public-candidate/spot/`,
-  nt = (e) => `${tt}data/${e}`,
-  rt = 30,
-  it = 40,
-  Y = new Map(),
-  at = new Map(),
-  ot = null,
-  st = 0,
-  ct;
+  tt = `/Today-public-candidate/spot/`;
 function lt(e) {
   if (
     !e ||
@@ -564,170 +558,8 @@ function lt(e) {
       }
     : null;
 }
-async function ut(e, t = AbortSignal.timeout(12e3)) {
-  let n = await fetch(e, {
-    credentials: `same-origin`,
-    cache: `no-cache`,
-    referrerPolicy: `no-referrer`,
-    signal: t,
-  });
-  if (!n.ok || !n.headers.get(`content-type`)?.includes(`json`))
-    throw Error(`事前収集データを取得できませんでした。`);
-  return n.json();
-}
-function dt() {
-  return ot && Date.now() - st < 3e5
-    ? Promise.resolve(ot)
-    : (ct ??= ut(nt(`index.json`))
-        .then(
-          (e) => {
-            if (
-              e.schema !== 1 ||
-              !/^[a-f0-9]{18}$/.test(e.revision) ||
-              ![0.1, 0.05, 0.025].includes(e.step) ||
-              !Array.isArray(e.cells) ||
-              !Array.isArray(e.coverage)
-            )
-              throw Error(`配信データの形式が不明です。`);
-            return (
-              (ot = { ...e, keys: new Set(e.cells) }),
-              (st = Date.now()),
-              ot
-            );
-          },
-          (e) => {
-            if (ot) return ot;
-            throw e;
-          },
-        )
-        .finally(() => {
-          ct = void 0;
-        }));
-}
-function ft(e, t) {
-  let [n, r] = e,
-    i = !1;
-  for (let e = 0, a = t.length - 1; e < t.length; a = e++) {
-    let [o, s] = t[e],
-      [c, l] = t[a];
-    s > r != l > r && n < ((c - o) * (r - s)) / (l - s) + o && (i = !i);
-  }
-  return i;
-}
-function pt(e, t) {
-  return t.some((t) =>
-    (t.type === `Polygon` ? [t.coordinates] : t.coordinates).some(
-      ([t, ...n]) => ft(e, t) && n.every((t) => !ft(e, t)),
-    ),
-  );
-}
-function mt(e, t) {
-  return (
-    e.users++,
-    new Promise((n, r) => {
-      let i = () => {
-          (t.removeEventListener(`abort`, a),
-            --e.users === 0 &&
-              queueMicrotask(() => {
-                e.users || e.controller.abort();
-              }));
-        },
-        a = () => {
-          (i(), r(t.reason));
-        };
-      (t.addEventListener(`abort`, a, { once: !0 }),
-        e.job.then(
-          (e) => {
-            t.aborted || (i(), n(e));
-          },
-          (e) => {
-            t.aborted || (i(), r(e));
-          },
-        ));
-    })
-  );
-}
-function ht(e, t, n) {
-  let r = `${e.revision}/${t}`,
-    i = Y.get(r);
-  if (i) return (Y.delete(r), Y.set(r, i), Promise.resolve(i));
-  let a = at.get(r);
-  if (a && !a.controller.signal.aborted) return mt(a, n);
-  let o = new AbortController(),
-    s = setTimeout(() => o.abort(), 12e3),
-    c = {
-      job: ut(nt(`cells/${t}.json?v=${e.revision}`), o.signal)
-        .then((t) => {
-          if (t.revision !== e.revision || !Array.isArray(t.items))
-            throw ((st = 0), Error(`配信データが更新されました。`));
-          let n = t.items.map(lt).filter((e) => e !== null);
-          Y.set(r, n);
-          let i = Y.keys().next();
-          return (Y.size > it && !i.done && Y.delete(i.value), n);
-        })
-        .finally(() => {
-          (clearTimeout(s), at.get(r)?.controller === o && at.delete(r));
-        }),
-      controller: o,
-      users: 0,
-    };
-  return (at.set(r, c), mt(c, n));
-}
-function gt(e, t) {
-  let { south: n, north: r, west: i, east: a } = e,
-    o = Math.floor(i / t.step),
-    s = Math.floor(a / t.step),
-    c = Math.floor(n / t.step),
-    l = Math.floor(r / t.step);
-  if (a < i || (s - o + 1) * (l - c + 1) > rt) return [];
-  let u = [];
-  for (let e = c; e <= l; e++)
-    for (let n = o; n <= s; n++) {
-      let r = `${n}_${e}`;
-      t.keys.has(r) && u.push(r);
-    }
-  return u;
-}
-async function _t(e, t, n = !0) {
-  let r = await dt();
-  if (!r) return null;
-  t.throwIfAborted();
-  let i = gt(e, r),
-    { west: a, south: o, east: s, north: c } = e,
-    l = [(a + s) / 2, (o + c) / 2];
-  if (!i.length && (!n || a > s || !pt(l, r.coverage))) return null;
-  let u = (await Promise.all(i.map((e) => ht(r, e, t)))).flat();
-  return (
-    t.throwIfAborted(),
-    {
-      facilities: u.filter(
-        ({ lat: t, lng: n }) =>
-          t >= e.south && t <= e.north && n >= e.west && n <= e.east,
-      ),
-      sourceDate: r.updatedAt.slice(0, 10),
-      revision: r.revision,
-      partial: ![
-        [a, o],
-        [a, c],
-        [s, o],
-        [s, c],
-      ].every((e) => pt(e, r.coverage)),
-    }
-  );
-}
-async function vt(e, t, n) {
-  let r = (t + 100) / 110500,
-    i = Math.max(Math.abs(e.lat - r), Math.abs(e.lat + r));
-  if (i >= 90) return null;
-  let a = r / Math.cos((i * Math.PI) / 180),
-    o = await _t(
-      { south: e.lat - r, north: e.lat + r, west: e.lng - a, east: e.lng + a },
-      n,
-    );
-  if (!o) return null;
-  let s = o.facilities.filter((n) => w(e, n) <= t + 100);
-  return { ...o, facilities: s };
-}
+preserveVisitedShell();
+const { search: vt } = createFacilityData({ base: tt + 'data/', normalize: lt, distance: w });
 var X = e();
 function yt({
   query: e,
@@ -8192,7 +8024,7 @@ function gn(e, t, n, r = !1) {
 }
 var _n = (0, J.lazy)(() =>
     n(
-      () => import(`./MapCanvas-a834a9e1ae29.js`),
+      () => import(`./MapCanvas-a3bfb3ccc24a.js`),
       __vite__mapDeps([0, 1, 2, 3, 4]),
     ),
   ),
@@ -8281,20 +8113,18 @@ function bn() {
     Ye = (0, J.useMemo)(() => new Set(Je.map(({ id: e }) => e)), [Je]),
     K = u && (qe.get(u.id) ?? u),
     Xe = k ? Je : He,
-    Ze = (0, J.useMemo)(
-      () => Xe.map((e) => ({ facility: e, text: ie(e) })),
-      [Xe],
+    q = (0, J.useMemo)(() => T(ye), [ye]),
+    hasTextSearch = q.length > 0,
+    searchText = (0, J.useMemo)(
+      () => hasTextSearch ? new Map(Xe.map(facility => [facility.id, ie(facility)])) : null,
+      [Xe, hasTextSearch],
     ),
     Qe = (0, J.useMemo)(
-      () =>
-        Ze.map((e) => ({ ...e, distance: w(G, e.facility) })).sort(
-          (e, t) =>
-            e.distance - t.distance ||
-            e.facility.id.localeCompare(t.facility.id),
-        ),
-      [Ze, G],
+      () => Xe.map(facility => ({ facility, distance: w(G, facility) })).sort(
+        (a, b) => a.distance - b.distance || a.facility.id.localeCompare(b.facility.id),
+      ),
+      [Xe, G],
     ),
-    q = (0, J.useMemo)(() => T(ye), [ye]),
     $e = (0, J.useMemo)(
       () => (e) =>
         (D === `all` ||
@@ -8305,10 +8135,10 @@ function bn() {
     et = (0, J.useMemo)(
       () =>
         Qe.filter(
-          ({ facility: e, distance: t, text: n }) =>
-            (k || t <= E) && $e(e) && (!q || n.includes(q)),
+          ({ facility: e, distance: t }) =>
+            (k || t <= E) && $e(e) && (!q || searchText.get(e.id)?.includes(q)),
         ),
-      [Qe, $e, q, k, E],
+      [Qe, $e, q, k, E, searchText],
     ),
     tt = (0, J.useMemo)(() => (Ee ? et : [...et].reverse()), [et, Ee]),
     nt = (0, J.useMemo)(

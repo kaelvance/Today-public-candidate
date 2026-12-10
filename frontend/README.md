@@ -5,14 +5,13 @@
 - `map-touch.mjs` は地図上で始まった2本指の操作を調停し、Safari の GestureEvent 経路を補完します。
 - `sheet.mjs` はシートの4段階、慣性スナップ、一覧のスクロールとの切替を担当します。
 - `touch.css` は操作領域、収納表示、画面サイズ・ダークモード・動きを減らす設定に対応します。
-- `build.mjs` は配信版のコミットを基準に、編集用モジュールと既存の依存コードから `demo/` を再生成します。ハッシュ付きアセット名と Service Worker のキャッシュを更新します。
+- `build.mjs` は固定したランタイムと編集用モジュールから `demo/` を再生成します。ハッシュ付きアセット名と Service Worker のキャッシュを更新します。
 
 ## ビルドとテスト
 
-Node.js 22 以上を使います。浅いチェックアウトでは、ビルド前に基準のコミットを取得します。
+Node.js 22 以上を使います。ビルドはチェックアウト内のファイルから再現できます。
 
 ```sh
-git fetch --depth=1 origin c2464d550f3a1f11a6b47aff459f535015fe76c5
 node frontend/build.mjs
 node --test frontend/unit.test.mjs
 python3 -m unittest discover -s tests/data-engine
@@ -29,4 +28,12 @@ SPOT_URL=http://localhost:4183/Today-public-candidate/spot/ npm --prefix fronten
 
 ## 配備の復元
 
-[public-candidate の配備設定](https://github.com/kaelvance/Today-public-candidate/blob/public-candidate/.github/workflows/public-browser.yml) の Spot チェックアウトを基準コミット `c2464d550f3a1f11a6b47aff459f535015fe76c5` に戻し、PR を経由してマージします。このコミットに `frontend/` はないため、復元用 PR ではホットフィックスで導入した復元ソースのビルド検査を同時に外すか、ホットフィックスの配備 PR 全体を取り消します。Public browser の `build` と `deploy` の成功を確認します。全国データのチェックポイントが不足する場合は、`workflow_dispatch` の `restore_verified_snapshot` を有効にして検証済み全国スナップショットを使います。
+[public-candidate の配備設定](https://github.com/kaelvance/Today-public-candidate/blob/public-candidate/.github/workflows/public-browser.yml) を性能更新前のコミット `90258c4f38209cc82f6dc7178dd37f8139d213a9` の内容に戻す PR をマージします。以前の配信アセット、ビルド方式と配備検証をまとめて復元します。Public browser の `build` と `deploy` を確認します。全国チェックポイントが利用できない場合は、`workflow_dispatch` の `restore_verified_snapshot` で既存の検証済みスナップショットから配備できます。
+
+## 開発・配備用のモジュール
+
+配信から復元できたエントリハンドリングと地図コンポーネントに加え、施設取得、画像、タッチ、ボトムシート、訪問済みシェルの保全を独立したモジュールで管理します。元の TypeScript/Vite ソースは公開アーカイブ内で確認できません。旧版の固定したランタイムは `legacy/` から読み込みます。ビルド時の Git 操作やネットワーク接続は不要です。
+
+`node frontend/build.mjs` を実行すると、固定ランタイムと編集用モジュールから同じハッシュの生成物を作れます。テスト依存関係は `npm ci --prefix frontend` で固定します。`node --test frontend/unit.test.mjs` は初回パック、セルのキャッシュ、地図ズーム境界、タッチとシートを検証します。`node frontend/performance-gate.mjs` はローカルの指定ページに対して通信予算、初期表示、ピンチ、シート、画像要求を検査します。GitHub Actionsのテスト用外部タイルは固定データで、リリースには含めません。
+
+全国配信は既存の SQLite 出力を維持します。`python -m engine.startup demo --performance-report frontend/performance-lab.json` で同じ配信データから初期表示パックと実測値ページを組み立てます。初回以外の施設照会は全国目録と既存セルを利用します。

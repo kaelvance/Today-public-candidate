@@ -1,32 +1,56 @@
-const BASE = "/Today-public-candidate/spot/";
-            const CACHE_PREFIX = 'spot-shell:' + BASE + ':';
-            const CACHE = CACHE_PREFIX + 'a834a9e1ae29';
-            const FILES = ["/Today-public-candidate/spot/assets/spot-touch-a834a9e1ae29.css","/Today-public-candidate/spot/assets/spot-map-touch-a834a9e1ae29.mjs","/Today-public-candidate/spot/assets/spot-sheet-a834a9e1ae29.mjs","/Today-public-candidate/spot/","/Today-public-candidate/spot/index.html","/Today-public-candidate/spot/analytics/","/Today-public-candidate/spot/manifest.webmanifest","/Today-public-candidate/spot/icons/spot-192.png","/Today-public-candidate/spot/icons/spot-512.png","/Today-public-candidate/spot/icons/spot-maskable.png","/Today-public-candidate/spot/assets/Analytics-982LXSF5.css","/Today-public-candidate/spot/assets/Analytics-a834a9e1ae29.js","/Today-public-candidate/spot/assets/App-a834a9e1ae29.js","/Today-public-candidate/spot/assets/MapCanvas-a834a9e1ae29.js","/Today-public-candidate/spot/assets/MapCanvas-qvkd0SPb.css","/Today-public-candidate/spot/assets/index-a834a9e1ae29.js","/Today-public-candidate/spot/assets/index-pp4rInl1.css","/Today-public-candidate/spot/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2","/Today-public-candidate/spot/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2","/Today-public-candidate/spot/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2","/Today-public-candidate/spot/assets/inter-greek-wght-normal-CkhJZR-_.woff2","/Today-public-candidate/spot/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2","/Today-public-candidate/spot/assets/inter-latin-wght-normal-Dx4kXJAl.woff2","/Today-public-candidate/spot/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2","/Today-public-candidate/spot/assets/maplibre-gl-worker-B9FtPRkf.mjs","/Today-public-candidate/spot/assets/theme-a834a9e1ae29.js"];
-            const NEEDS_ONLINE_AUTH = false;
-            self.addEventListener('install', event => {
-              event.waitUntil(NEEDS_ONLINE_AUTH ? self.skipWaiting() : caches.open(CACHE).then(cache => cache.addAll(FILES.map(path => new Request(path, { cache: 'reload' })))));
-            });
-            self.addEventListener('activate', event => {
-              event.waitUntil(caches.keys().then(keys => Promise.all(keys
-                .filter(key => key.startsWith(CACHE_PREFIX) && (NEEDS_ONLINE_AUTH || key !== CACHE))
-                .map(key => caches.delete(key)))).then(() => self.clients.claim()));
-            });
-            self.addEventListener('fetch', event => {
-              const url = new URL(event.request.url);
-              if (event.request.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
-              if (NEEDS_ONLINE_AUTH) {
-                // A private host can require a fresh access check on navigation.
-                if (event.request.mode === 'navigate') {
-                  event.respondWith(fetch(event.request, { cache: 'no-store' }).catch(() => new Response(
-                    '<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Spot</title><p>Spotを開くには接続してアクセスを確認してください。</p></html>',
-                    { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } },
-                  )));
-                }
-                return;
-              }
-              if (event.request.mode === 'navigate') {
-                event.respondWith(fetch(event.request, { cache: 'no-cache' }).catch(() => caches.open(CACHE).then(cache => cache.match(url.pathname).then(response => response || cache.match(BASE + 'index.html')))));
-              } else if (FILES.includes(url.pathname)) {
-                event.respondWith(caches.open(CACHE).then(cache => cache.match(url.pathname)).then(response => response || fetch(event.request)));
-              }
-            });
+const BASE = '/Today-public-candidate/spot/';
+const PREFIX = 'spot-shell:' + BASE + ':';
+const CACHE = PREFIX + 'a3bfb3ccc24a';
+const FILES = new Set(["/Today-public-candidate/spot/assets/Analytics-982LXSF5.css","/Today-public-candidate/spot/assets/Analytics-a3bfb3ccc24a.js","/Today-public-candidate/spot/assets/App-a3bfb3ccc24a.js","/Today-public-candidate/spot/assets/MapCanvas-a3bfb3ccc24a.js","/Today-public-candidate/spot/assets/MapCanvas-qvkd0SPb.css","/Today-public-candidate/spot/assets/facility-data-a3bfb3ccc24a.mjs","/Today-public-candidate/spot/assets/imagery-a3bfb3ccc24a.mjs","/Today-public-candidate/spot/assets/index-a3bfb3ccc24a.js","/Today-public-candidate/spot/assets/index-pp4rInl1.css","/Today-public-candidate/spot/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2","/Today-public-candidate/spot/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2","/Today-public-candidate/spot/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2","/Today-public-candidate/spot/assets/inter-greek-wght-normal-CkhJZR-_.woff2","/Today-public-candidate/spot/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2","/Today-public-candidate/spot/assets/inter-latin-wght-normal-Dx4kXJAl.woff2","/Today-public-candidate/spot/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2","/Today-public-candidate/spot/assets/maplibre-gl-worker-B9FtPRkf.mjs","/Today-public-candidate/spot/assets/offline-shell-a3bfb3ccc24a.mjs","/Today-public-candidate/spot/assets/spot-map-touch-a3bfb3ccc24a.mjs","/Today-public-candidate/spot/assets/spot-sheet-a3bfb3ccc24a.mjs","/Today-public-candidate/spot/assets/spot-touch-a3bfb3ccc24a.css","/Today-public-candidate/spot/assets/theme-a3bfb3ccc24a.js","/Today-public-candidate/spot/manifest.webmanifest","/Today-public-candidate/spot/icons/spot-192.png","/Today-public-candidate/spot/icons/spot-512.png","/Today-public-candidate/spot/icons/spot-maskable.png"]);
+const pages = new Set([BASE, BASE + 'index.html', BASE + 'analytics/', BASE + 'analytics/index.html']);
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => key.startsWith(PREFIX) && key !== CACHE)
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+async function saveVisited(paths) {
+  const cache = await caches.open(CACHE);
+  await Promise.all([...new Set(paths)].filter(path => FILES.has(path) || pages.has(path))
+    .slice(0, 36).map(async path => {
+      try {
+        if (await cache.match(path)) return;
+        const request = new Request(new URL(path, self.location.origin),
+          { mode:'same-origin', cache:'only-if-cached' });
+        const response = await fetch(request);
+        if (response.ok && !response.redirected) await cache.put(path,response);
+      } catch {
+        // An HTTP cache miss can be filled by the next ordinary page visit.
+      }
+    }));
+}
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'save-visited-shell' && Array.isArray(event.data.paths))
+    event.waitUntil(saveVisited(event.data.paths));
+});
+
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin ||
+      !url.pathname.startsWith(BASE)) return;
+  const navigation = event.request.mode === 'navigate' && pages.has(url.pathname);
+  if (!navigation && !FILES.has(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (!navigation) {
+      const response = await cache.match(url.pathname);
+      if (response) return response;
+    }
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && !response.redirected) await cache.put(url.pathname,response.clone()).catch(() => {});
+      return response;
+    } catch (error) {
+      const offline = await cache.match(url.pathname);
+      if (offline) return offline;
+      throw error;
+    }
+  })());
+});

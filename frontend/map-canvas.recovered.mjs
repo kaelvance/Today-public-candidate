@@ -1,3 +1,4 @@
+import { gsiRaster, imageTile, imageZoom, imageryStatus, photoSource as rk } from "./imagery.mjs";
 import { bindMapTouch } from "./map-touch.mjs";
 var JO = `/Today-public-candidate/spot/assets/maplibre-gl-worker-B9FtPRkf.mjs`,
   YO = `osm`,
@@ -320,12 +321,14 @@ var tk = {
   evacuation: `M12 3l8 4v5c0 5-8 9-8 9S4 17 4 12V7zm-3 9 2 2 4-4`,
   park: `M12 2 6 10h3l-5 7h16l-5-7h3ZM12 17v4`,
 };
-function nk(e) {
+function nk(e, categories) {
+  const missing = [...categories].filter(category => tk[category] && !e.hasImage(`pin-${category}`));
+  if (!missing.length) return;
   let t = document.createElement(`canvas`);
   ((t.width = 108), (t.height = 117));
   let n = t.getContext(`2d`, { willReadFrequently: !0 });
   if (n)
-    for (let i of r) {
+    for (let i of missing) {
       (n.resetTransform(), n.clearRect(0, 0, t.width, t.height), n.scale(3, 3));
       let r = new Path2D(
         `M18 35l-5.1-6H10a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6h-2.9L18 35Z`,
@@ -350,11 +353,7 @@ function nk(e) {
         }));
     }
 }
-var rk = `gsi-photo`,
-  ik = `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/`,
-  ak = `gsi-satellite`,
-  ok = 12.5,
-  sk = `major-places`,
+var sk = `major-places`,
   ck = `range-fill`,
   lk = new Set([
     `lanes-edge`,
@@ -366,23 +365,10 @@ var rk = `gsi-photo`,
   ]);
 function uk(e, t) {
   let n = ek(e);
-  if (t)
-    for (let e of n.layers)
-      [`blocks`, `path`, `rail-ties`].includes(e.id) && (e.minzoom = 15.2);
-  ((n.sources[rk] = {
-    type: `raster`,
-    tileSize: 256,
-    minzoom: 14,
-    maxzoom: 18,
-    tiles: [ik + `{z}/{x}/{y}.jpg`],
-  }),
-    (n.sources[ak] = {
-      type: `raster`,
-      tileSize: 256,
-      minzoom: 2,
-      maxzoom: 13,
-      tiles: [ik + `{z}/{x}/{y}.jpg`],
-    }));
+  const detailZoom = t ? 15.2 : 14.25;
+  for (const layer of n.layers)
+    if ([`blocks`, `path`, `rail-ties`].includes(layer.id)) layer.minzoom = detailZoom;
+  n.sources[rk] = gsiRaster;
   let r = n.layers
     .filter((e) => e.type === `line` && lk.has(e.id))
     .map((e) => {
@@ -408,19 +394,11 @@ function uk(e, t) {
       n.layers.findIndex((e) => e.id === sk),
       0,
       {
-        id: ak,
-        type: `raster`,
-        source: ak,
-        layout: { visibility: `none` },
-        paint: { "raster-fade-duration": 0 },
-      },
-      {
         id: rk,
         type: `raster`,
         source: rk,
-        minzoom: ok,
         layout: { visibility: `none` },
-        paint: { "raster-fade-duration": 100 },
+        paint: { "raster-fade-duration": 80, "raster-resampling": `linear` },
       },
       ...r,
     ),
@@ -429,40 +407,23 @@ function uk(e, t) {
 }
 function dk(e, t, n, r) {
   if (!e.getLayer(ck)) return;
-  let i = r ? `photo-lanes-edge` : ck;
-  for (let n of [ak, rk])
-    (e.setLayoutProperty(
-      n,
-      `visibility`,
-      t === `standard` ? `none` : `visible`,
-    ),
-      e.moveLayer(n, i));
-  for (let t of lk)
-    e.setLayoutProperty(`photo-` + t, `visibility`, r ? `visible` : `none`);
-  for (let t of ek(n).layers)
-    t.type === `symbol` &&
-      t.paint &&
-      (e.setPaintProperty(
-        t.id,
-        `text-color`,
-        r ? `#fff` : t.paint[`text-color`],
-      ),
-      e.setPaintProperty(
-        t.id,
-        `text-halo-color`,
-        r ? `#19222d` : t.paint[`text-halo-color`],
-      ),
-      e.setPaintProperty(
-        t.id,
-        `text-halo-width`,
-        r ? 2 : t.paint[`text-halo-width`],
-      ));
-}
-function fk(e, t = 18) {
-  let n = Math.min(t, Math.round(e.getZoom() + 1)),
-    { lng: r, lat: i } = e.getCenter().wrap(),
-    a = 2 ** n;
-  return `${n}/${Math.min(a - 1, Math.floor(((r + 180) / 360) * a))}/${Math.max(0, Math.min(a - 1, Math.floor(((1 - Math.asinh(Math.tan((i * Math.PI) / 180)) / Math.PI) / 2) * a)))}`;
+  const satellite = t !== `standard`;
+  e.setLayoutProperty(rk, `visibility`, satellite ? `visible` : `none`);
+  e.moveLayer(rk, r ? `photo-lanes-edge` : ck);
+  const base = ek(n);
+  e.setPaintProperty(`background`, `background-color`, satellite ? `#1b2831` :
+    base.layers.find(layer => layer.id === `background`).paint[`background-color`]);
+  for (const road of lk)
+    e.setLayoutProperty(`photo-` + road, `visibility`, r ? `visible` : `none`);
+  for (const layer of base.layers) {
+    if (layer.source !== YO) continue;
+    const show = !satellite || (r && layer.type === `symbol`);
+    e.setLayoutProperty(layer.id, `visibility`, show ? (layer.layout?.visibility ?? `visible`) : `none`);
+    if (layer.type !== `symbol` || !layer.paint) continue;
+    e.setPaintProperty(layer.id, `text-color`, r ? `#fff` : layer.paint[`text-color`]);
+    e.setPaintProperty(layer.id, `text-halo-color`, r ? `#19222d` : layer.paint[`text-halo-color`]);
+    e.setPaintProperty(layer.id, `text-halo-width`, r ? 2 : layer.paint[`text-halo-width`]);
+  }
 }
 var pk = e();
 qO(JO);
@@ -492,10 +453,17 @@ function yk(e, t) {
     e.getSource(`range`)?.setData(vk(n)));
 }
 function bk(e, t) {
-  e.getSource(`facilities`)?.setData(vk((t.pins ?? []).map(_k)));
+  const source = e.getSource(`facilities`);
+  if (!source) return;
+  const pins = t.pins ?? [];
+  nk(e, new Set(pins.map(pin => pin.category)));
+  source.setData(vk(pins.map(_k)));
 }
 function xk(e, t) {
-  e.getSource(`selected`)?.setData(vk(t ? [_k(t)] : []));
+  const source = e.getSource(`selected`);
+  if (!source) return;
+  if (t) nk(e, [t.category]);
+  source.setData(vk(t ? [_k(t)] : []));
 }
 function Sk(e, t) {
   e.getSource(`demand`)?.setData(vk(t.map((e) => gk(e, { weight: e.weight }))));
@@ -578,8 +546,7 @@ function wk(e, t) {
 function Tk(e, t) {
   let n = t === `dark`,
     r = n ? `#90b3ff` : `#2358df`;
-  (nk(e),
-    e.addSource(`range`, { type: `geojson`, data: mk() }),
+  (e.addSource(`range`, { type: `geojson`, data: mk() }),
     e.addLayer({
       id: `range-fill`,
       minzoom: 10.5,
@@ -829,27 +796,16 @@ function kk(e) {
           if (g || !c.getLayer(`range-fill`)) return;
           let n = r.current.mode ?? `standard`,
             i = n !== `standard`,
-            a = _.has(rk + `/` + fk(c)),
-            o = _.has(ak + `/` + fk(c, 13)),
             s = i && n === `hybrid`;
-          ((t || n !== f || m !== s) &&
-            (dk(c, n, r.current.theme, s), (f = n), (m = s)),
-            (t || !i || a || e) && window.clearTimeout(u),
-            n === `standard`
-              ? p(`off`)
-              : a
-                ? p(`ready`)
-                : o
-                  ? p(
-                      Math.round(c.getZoom() + 1) <= 13
-                        ? `satellite`
-                        : `lower-resolution`,
-                    )
-                  : e
-                    ? p(`missing`)
-                    : (window.clearTimeout(u),
-                      p(`loading`),
-                      (u = window.setTimeout(() => y(!0), 8500))));
+          if (t || n !== f || m !== s) {
+            dk(c, n, r.current.theme, s);
+            f = n;
+            m = s;
+          }
+          const status = i ? imageryStatus(_, c.getCenter().wrap(), c.getZoom(), e) : `off`;
+          p(status);
+          window.clearTimeout(u);
+          if (status === `loading`) u = window.setTimeout(() => y(!0), 8500);
         };
       ((d.current = () => y()),
         c.on(`sourcedata`, (e) => {
@@ -858,15 +814,15 @@ function kk(e) {
               e.tile?.state === `loaded` &&
               !l &&
               ((l = !0), h(`ready`)),
-            (e.sourceId === `gsi-photo` || e.sourceId === `gsi-satellite`) &&
+            e.sourceId === rk &&
               e.tile?.state === `loaded` &&
               e.coord)
           ) {
             let { z: t, x: n, y: r } = e.coord.canonical,
               i = `${t}/${n}/${r}`;
-            (_.add(e.sourceId + `/` + i),
+            (_.add(i),
               _.size > 220 && _.delete(_.values().next().value),
-              i === fk(c, e.sourceId === `gsi-photo` ? 18 : 13) && y());
+              i === imageTile(c.getCenter().wrap().lng, c.getCenter().lat, imageZoom(c.getZoom())) && y());
           }
         }),
         c.on(`style.load`, () => {
@@ -1045,14 +1001,15 @@ function kk(e) {
             role: `status`,
             children: `地図を読み込み中`,
           }),
-        (f === `missing` || f === `lower-resolution`) &&
+        [`missing`, `lower-resolution`, `max-native`].includes(f) &&
           (0, pk.jsx)(`div`, {
             className: `photo-status`,
             role: `status`,
             children:
               f === `lower-resolution`
-                ? `一部を衛星画像で表示`
-                : `画像が取得できない箇所は標準地図で表示`,
+                ? `この縮尺の画像がなく、広域の画像を表示中`
+                : f === `max-native` ? `撮影画像の最大詳細度で表示中`
+                : `この範囲の画像を取得できません`,
           }),
         (0, pk.jsxs)(`div`, {
           className: `map-attribution`,

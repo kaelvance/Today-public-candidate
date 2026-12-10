@@ -1,0 +1,56 @@
+const BASE = '__SPOT_BASE__';
+const PREFIX = 'spot-shell:' + BASE + ':';
+const CACHE = PREFIX + '__SPOT_HASH__';
+const FILES = new Set(__SPOT_FILES__);
+const pages = new Set([BASE, BASE + 'index.html', BASE + 'analytics/', BASE + 'analytics/index.html']);
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => key.startsWith(PREFIX) && key !== CACHE)
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+
+async function saveVisited(paths) {
+  const cache = await caches.open(CACHE);
+  await Promise.all([...new Set(paths)].filter(path => FILES.has(path) || pages.has(path))
+    .slice(0, 36).map(async path => {
+      try {
+        if (await cache.match(path)) return;
+        const request = new Request(new URL(path, self.location.origin),
+          { mode:'same-origin', cache:'only-if-cached' });
+        const response = await fetch(request);
+        if (response.ok && !response.redirected) await cache.put(path,response);
+      } catch {
+        // An HTTP cache miss can be filled by the next ordinary page visit.
+      }
+    }));
+}
+
+self.addEventListener('message', event => {
+  if (event.data?.type === 'save-visited-shell' && Array.isArray(event.data.paths))
+    event.waitUntil(saveVisited(event.data.paths));
+});
+
+self.addEventListener('fetch', event => {
+  const url = new URL(event.request.url);
+  if (event.request.method !== 'GET' || url.origin !== self.location.origin ||
+      !url.pathname.startsWith(BASE)) return;
+  const navigation = event.request.mode === 'navigate' && pages.has(url.pathname);
+  if (!navigation && !FILES.has(url.pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (!navigation) {
+      const response = await cache.match(url.pathname);
+      if (response) return response;
+    }
+    try {
+      const response = await fetch(event.request);
+      if (response.ok && !response.redirected) await cache.put(url.pathname,response.clone()).catch(() => {});
+      return response;
+    } catch (error) {
+      const offline = await cache.match(url.pathname);
+      if (offline) return offline;
+      throw error;
+    }
+  })());
+});
