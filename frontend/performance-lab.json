@@ -1,0 +1,135 @@
+{
+  "beforeVersion": "a834a9e1ae29",
+  "afterVersion": "a3bfb3ccc24a",
+  "environment": "クラウドのChromium、iPhone相当ビューポート、DPR 2、ソフトウェア描画、CPU 2倍スロットリング、遅延65 ms・下り8 Mbps。同じ固定施設データで各3試行。ゲートウェイの実転送と外部タイルのブラウザ転送を集計。WebKitのフレーム計測はソフトウェア描画・別試行です。",
+  "baselineSQLiteP95Ms": 7.01,
+  "overview": [
+    {
+      "label": "初回の本文描画 FCP 中央値（ms）",
+      "before": 696,
+      "after": 548
+    },
+    {
+      "label": "初回施設表示 中央値（ms）",
+      "before": 1514.0,
+      "after": 964.0
+    },
+    {
+      "label": "再訪時の初回施設表示 中央値（ms）",
+      "before": 1113.0,
+      "after": 626.0
+    },
+    {
+      "label": "初回の通信量 中央値（KiB）",
+      "before": 1401.0,
+      "after": 883.4
+    },
+    {
+      "label": "初回のネットワーク要求数 中央値",
+      "before": 44,
+      "after": 23
+    },
+    {
+      "label": "初回の同一パスの重複要求数 中央値",
+      "before": 7,
+      "after": 0
+    },
+    {
+      "label": "初回の施設データ要求数 中央値",
+      "before": 5,
+      "after": 1
+    },
+    {
+      "label": "初回の施設データ転送 中央値（KiB）",
+      "before": 151.7,
+      "after": 20.4
+    },
+    {
+      "label": "施設データの応答からJSON利用可まで 各試行のp95中央値（ms）",
+      "before": 161.0,
+      "after": 20.0
+    },
+    {
+      "label": "標準地図のタイルTTFB 各試行のp95中央値（ms）",
+      "before": 181.0,
+      "after": 138.0
+    },
+    {
+      "label": "決定済みカテゴリ操作から2描画フレーム 各試行のp95中央値（ms）",
+      "before": 439.0,
+      "after": 373.0
+    },
+    {
+      "label": "初回50 ms以上のメインスレッドタスク 中央値",
+      "before": 11,
+      "after": 7
+    },
+    {
+      "label": "Chromiumパン時のフレーム間隔 各試行のp95中央値（ms）",
+      "before": 300,
+      "after": 283.0
+    },
+    {
+      "label": "WebKitピンチ時のフレーム間隔 各試行のp95中央値（ms）",
+      "before": 97,
+      "after": 77
+    },
+    {
+      "label": "再訪時のブラウザキャッシュ判定割合 中央値（%）",
+      "before": 73.9,
+      "after": 95.5
+    },
+    {
+      "label": "iPhone実機フレーム間隔p95（ms）",
+      "before": null,
+      "after": null
+    },
+    {
+      "label": "iPhone実機のCPU・GPU処理時間（ms）",
+      "before": null,
+      "after": null
+    }
+  ],
+  "modes": [
+    {
+      "label": "標準の初回タイル要求数 中央値",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "label": "標準の初回タイル転送 中央値（KiB）",
+      "before": 122.7,
+      "after": 122.7
+    },
+    {
+      "label": "航空写真に切替時のタイル要求数 中央値",
+      "before": 16,
+      "after": 12
+    },
+    {
+      "label": "航空写真に切替時のタイル転送 中央値（KiB）",
+      "before": 596.4,
+      "after": 251.6
+    },
+    {
+      "label": "航空写真に切替時のタイルTTFB 各試行のp95中央値（ms）",
+      "before": 262.0,
+      "after": 176.0
+    },
+    {
+      "label": "航空写真からハイブリッドへの追加要求数 中央値",
+      "before": 0,
+      "after": 0
+    },
+    {
+      "label": "航空写真からハイブリッドへの追加転送 中央値（KiB）",
+      "before": 0.0,
+      "after": 0.0
+    },
+    {
+      "label": "撮影画像のリクエスト失敗数 中央値",
+      "before": 0,
+      "after": 0
+    }
+  ]
+}

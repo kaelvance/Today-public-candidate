@@ -9,9 +9,10 @@ const regions=[
   ['大阪',[135.495,34.702]], ['高知',[133.544,33.567]], ['山間部・上高地',[137.638,36.248]],
   ['沿岸部・三陸',[141.683,39.636]], ['離島・石垣',[124.155,24.345]],
 ];
-const views=[['日本全国','全国', [137.4,37.4],5.3],
+const allViews=[['日本全国','全国', [134.8,35.2],3.6],
   ...regions.flatMap(([area,point])=>[['地方',9.4],['市街地',14.8],['建物周辺',17]]
     .map(([scale,zoom])=>[area,scale,point,zoom]))];
+const views=process.env.SPOT_NATIONAL_ONLY === "1" ? allViews.slice(0,1) : allViews;
 const modes=[['standard','標準'],['aerial','航空写真'],['hybrid','ハイブリッド']];
 const browser=await chromium.launch({executablePath:process.env.SPOT_CHROMIUM_EXEC,
   args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
