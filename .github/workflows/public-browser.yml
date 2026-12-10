@@ -47,7 +47,7 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: a56b045eb2846f7bedb8e0208728b3a70d7c6d2e
+          ref: d70171030cedd85f58f9af1b89d7623770574091
           path: .spot-pages
           persist-credentials: false
       - name: Rebuild Spot and check touch regressions
