@@ -170,7 +170,6 @@ for (const name of engines) {
     const input = new TouchInput(page, name === 'chromium' ? await context.newCDPSession(page) : null);
     const report = reports[name] = { scenes: {}, errors };
     await page.screenshot({ path: resolve(output, `${phase}-${name}-mobile.png`) });
-    report.arbitration = await gestureArbitration(page);
     const f = measureFrames(page);
     let before = await camera(page);
     await pinch(page, input, 20, 62);
@@ -180,7 +179,8 @@ for (const name of engines) {
     report.frameTiming = await f;
     report.scenes.standard = { zoomIn: zoomed.zoom - before.zoom, zoomOut: back.zoom - zoomed.zoom };
     assert(zoomed.zoom - before.zoom > 0.6 && zoomed.zoom - back.zoom > 0.6, JSON.stringify(report));
-    if (phase === 'before') continue;
+    report.arbitration = await gestureArbitration(page);
+    if (phase === 'before' || process.env.SPOT_PERF_ONLY) continue;
     assert(report.arbitration.mapTouchStartClaimed && report.arbitration.safariGestureClaimed);
     assert(!report.arbitration.outsideGestureClaimed);
     assert(report.arbitration.fallbackZoomDelta >= 0.5);

@@ -54,10 +54,11 @@ write('demo/index.html', substitute(fromRelease('demo/index.html')).replace(
 write('demo/analytics/index.html', substitute(fromRelease('demo/analytics/index.html')));
 write('demo/sw.js', substitute(fromRelease('demo/sw.js'))
   .replace('51f4f6c6422f', hash)
+  .replace('cache.addAll(FILES)', "cache.addAll(FILES.map(path => new Request(path, { cache: 'reload' })))")
   .replace('const FILES = [', 'const FILES = [' +
     [css, gesture, sheet].map(file => JSON.stringify(base + 'assets/' + file) + ',').join(''))
   // Keep the previous worker alive until all clients of its version are closed.
   .replace('fetch(event.request).catch(() => caches.open(CACHE).then(cache => cache.match(BASE + \'index.html\')))',
-    'fetch(event.request).catch(() => caches.open(CACHE).then(cache => cache.match(url.pathname).then(response => response || cache.match(BASE + \'index.html\'))))')
+    'fetch(event.request, { cache: \'no-cache\' }).catch(() => caches.open(CACHE).then(cache => cache.match(url.pathname).then(response => response || cache.match(BASE + \'index.html\'))))')
 );
 console.log(`Spot release ${hash}`);

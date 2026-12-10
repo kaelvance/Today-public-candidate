@@ -10,7 +10,7 @@ export function bindMapTouch(map) {
 
   function isMapPair(event) {
     return event.touches.length === 2 &&
-      Array.from(event.touches).every(touch => surface.contains(touch.target));
+      surface.contains(event.touches[0].target) && surface.contains(event.touches[1].target);
   }
 
   function claimTouch(event) {
