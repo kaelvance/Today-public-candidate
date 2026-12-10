@@ -1,0 +1,68 @@
+/* Only the interactive map and the visible grab handle own map/sheet gestures. */
+.experience .map-canvas-frame { touch-action: auto; }
+.experience .maplibregl-canvas-container.maplibregl-touch-zoom-rotate,
+.experience .maplibregl-canvas-container.maplibregl-touch-zoom-rotate > canvas {
+  touch-action: none;
+}
+.experience .experience-toolbar,
+.experience .map-controls,
+.experience .map-area,
+.experience .map-target { pointer-events: none; }
+.experience :is(.map-controls, .map-area) :is(button, a, [role="dialog"]) { pointer-events: auto; }
+.experience .experience-input:focus-within {
+  box-shadow: inset 0 -2px var(--blue);
+}
+.experience :is(.sheet-handle, .map-floating, .tab-button):active {
+  filter: brightness(.9);
+}
+.experience .map-attribution a { text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 790px) {
+  .experience .workbench.sheet-stowed { --sheet-height: 44px; }
+  .experience .workbench.sheet-collapsed { --sheet-height: 76px; }
+  .experience .sidebar { overflow: hidden; }
+  .experience .sheet-handle { touch-action: none; }
+  .experience .sheet-collapsed .sheet-handle { height: 74px; padding-top: 10px; }
+  .experience .sheet-stowed .handle-summary { display: none; }
+  .experience .sheet-stowed .sidebar { pointer-events: none; }
+  .experience .sheet-stowed:not([data-dragging]) .sidebar {
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+  }
+  .experience .sheet-stowed .sheet-handle {
+    width: 70px;
+    height: 44px;
+    margin: 0 auto;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    background: var(--surface);
+    border: 1px solid var(--stroke);
+    border-radius: 16px 16px 0 0;
+    box-shadow: var(--control-shadow);
+  }
+  .experience .sheet-stowed:not([data-dragging]) .panel-scroll,
+  .experience .sheet-collapsed:not([data-dragging]) .panel-scroll { visibility: hidden; }
+  .experience :is(.sheet-stowed, .sheet-collapsed) .directions { visibility: hidden; }
+  .experience .panel-scroll { overscroll-behavior-y: contain; }
+  .experience [data-dragging] .sidebar {
+    height: calc(var(--sheet-height) + var(--drag-space, 0px));
+    bottom: calc(var(--nav-size) - var(--drag-space, 0px));
+    transform: translate3d(0, var(--drag-offset, 0px), 0);
+  }
+  .experience .workbench.sheet-stowed .map-controls .zoom-controls { display: grid; }
+  .experience .map-attribution { font-size: 11px; }
+
+  @media (max-height: 500px) {
+    .experience .map-area { display: none; }
+    .experience :is(.sheet-stowed, .sheet-collapsed) .map-controls {
+      bottom: calc(var(--nav-size) + var(--visible-sheet) + 14px);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .experience :is(.sidebar, .layer-options, .map-controls, .sheet-handle) { transition: none; }
+}

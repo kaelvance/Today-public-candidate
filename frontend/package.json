@@ -1,0 +1,13 @@
+{
+  "name": "spot-frontend-release",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test unit.test.mjs",
+    "test:browser": "node gestures.qa.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}
