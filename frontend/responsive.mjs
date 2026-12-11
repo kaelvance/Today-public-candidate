@@ -34,7 +34,7 @@ export function useMapStartup({ useState, useEffect }, facilitiesReady) {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
     if (enabled) return;
-    const deadline = setTimeout(() => setEnabled(true), 500);
+    const deadline = setTimeout(() => setEnabled(true), 180);
     return () => clearTimeout(deadline);
   }, [enabled]);
   useEffect(() => {

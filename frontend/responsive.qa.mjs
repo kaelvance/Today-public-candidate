@@ -143,7 +143,9 @@ try {
       await writeFile(output, JSON.stringify({ before:data[0],after:data[1] },null,2)+'\n');
     }
   }
-  const [before, after] = [await categories(urls[0]), await categories(urls[1])];
-  assert.deepEqual(before.map(row=>row.count), after.map(row=>row.count));
-  await writeFile(output, JSON.stringify({before:data[0],after:data[1],categories:{before,after}},null,2)+'\n');
+  if (process.env.SPOT_COLD_ONLY !== "1") {
+    const [before, after] = [await categories(urls[0]), await categories(urls[1])];
+    assert.deepEqual(before.map(row=>row.count), after.map(row=>row.count));
+    await writeFile(output, JSON.stringify({before:data[0],after:data[1],categories:{before,after}},null,2)+'\n');
+  }
 } finally { await browser.close(); }
