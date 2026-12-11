@@ -30,7 +30,7 @@ export function categoryPins(rows, category, displayCategory) {
   return variants.get(category);
 }
 
-export function useMapStartup({ useState, useEffect }, facilitiesReady) {
+export function useMapStartup({ useState, useEffect, useCallback }, facilitiesReady) {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
     if (enabled) return;
@@ -49,7 +49,8 @@ export function useMapStartup({ useState, useEffect }, facilitiesReady) {
       if (next !== undefined) cancelAnimationFrame(next);
     };
   }, [enabled, facilitiesReady]);
-  return [enabled, () => setEnabled(true)];
+  const startMap = useCallback(() => setEnabled(true), []);
+  return [enabled, startMap];
 }
 
 export function reportPinFrame(map, source, pins, latest, notify, ready) {

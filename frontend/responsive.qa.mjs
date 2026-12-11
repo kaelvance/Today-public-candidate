@@ -70,7 +70,7 @@ async function categories(url) {
     await page.locator('.spot-open').first().waitFor();
     await page.locator('[data-base-map=ready]').waitFor();
     await page.waitForFunction(() => window.__spotQAMap.getSource('facilities') &&
-      window.__spotQAMap.isSourceLoaded('facilities'));
+      window.__spotQAMap.isSourceLoaded('facilities') && window.__spotQAMap.loaded());
     return await page.evaluate(async () => {
       const map = window.__spotQAMap;
       const values = [];
@@ -127,7 +127,7 @@ async function categories(url) {
         const total = parseInt(document.querySelector('.result-count').textContent,10);
         if (count !== total) throw new Error('Marker total '+count+' does not match list total '+total);
         if (i>=2) values.push({category,count,listCommitMs,listFrameMs,markerFrameMs});
-        await new Promise(resolve=>setTimeout(resolve,45));
+        await new Promise(resolve=>setTimeout(resolve,100));
       }
       return values;
     });
@@ -144,7 +144,11 @@ try {
     }
   }
   if (process.env.SPOT_COLD_ONLY !== "1") {
-    const [before, after] = [await categories(urls[0]), await categories(urls[1])];
+    const samples = [];
+    for (const index of process.env.SPOT_AFTER_FIRST === '1' ? [1, 0] : [0, 1]) {
+      samples[index] = await categories(urls[index]);
+    }
+    const [before, after] = samples;
     assert.deepEqual(before.map(row=>row.count), after.map(row=>row.count));
     await writeFile(output, JSON.stringify({before:data[0],after:data[1],categories:{before,after}},null,2)+'\n');
   }

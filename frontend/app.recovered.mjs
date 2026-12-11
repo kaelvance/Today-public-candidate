@@ -6719,6 +6719,63 @@ function $t({ radius: e, onRadius: t }) {
     ],
   });
 }
+// Rows that stay visible across a category change retain their rendered content.
+const SpotResultRow = J.memo(function SpotResultRow({
+  facility, distance, category, saved, onOpen, onSave,
+}) {
+  const categoryLabel = C[category].label;
+  return (0, X.jsxs)(
+    `li`,
+    {
+      className: `spot-row`,
+      children: [
+        (0, X.jsxs)(`button`, {
+          id: `spot-${facility.id}`,
+          className: `spot-open`,
+          onClick: () => onOpen(facility),
+          children: [
+            (0, X.jsx)(Xt, { category }),
+            (0, X.jsxs)(`span`, {
+              className: `spot-copy`,
+              children: [
+                (0, X.jsx)(`strong`, { children: facility.name }),
+                (0, X.jsxs)(`span`, {
+                  className: `spot-meta`,
+                  children: [
+                    categoryLabel !== facility.name &&
+                      (0, X.jsx)(`span`, { children: categoryLabel }),
+                    (0, X.jsx)(Zt, { access: te(facility, category) }),
+                  ],
+                }),
+              ],
+            }),
+            (0, X.jsxs)(`span`, {
+              className: `spot-measure`,
+              children: [
+                (0, X.jsx)(`strong`, {
+                  className: `spot-distance`,
+                  children: h(distance),
+                }),
+                (0, X.jsx)(`span`, { children: `直線` }),
+              ],
+            }),
+          ],
+        }),
+        (0, X.jsx)(`button`, {
+          className: `icon-button save-button`,
+          "aria-label": `${facility.name}をお気に入り${saved ? `から削除` : `に追加`}`,
+          "aria-pressed": saved,
+          onClick: () => onSave(facility),
+          title: saved ? `お気に入りから削除` : `お気に入りに追加`,
+          children: (0, X.jsx)(_e, {
+            size: 18,
+            fill: saved ? `currentColor` : `none`,
+          }),
+        }),
+      ],
+    },
+  );
+});
 function en({
   filter: e,
   location: t,
@@ -6921,63 +6978,9 @@ function en({
         ce
           ? (0, X.jsx)(`ul`, {
               className: `result-list`,
-              children: i.slice(0, x).map(({ facility: t, distance: n }) => {
-                let r = v(t, e),
-                  i = a.has(t.id),
-                  o = C[r].label;
-                return (0, X.jsxs)(
-                  `li`,
-                  {
-                    className: `spot-row`,
-                    children: [
-                      (0, X.jsxs)(`button`, {
-                        id: `spot-${t.id}`,
-                        className: `spot-open`,
-                        onClick: () => d(t),
-                        children: [
-                          (0, X.jsx)(Xt, { category: r }),
-                          (0, X.jsxs)(`span`, {
-                            className: `spot-copy`,
-                            children: [
-                              (0, X.jsx)(`strong`, { children: t.name }),
-                              (0, X.jsxs)(`span`, {
-                                className: `spot-meta`,
-                                children: [
-                                  o !== t.name &&
-                                    (0, X.jsx)(`span`, { children: o }),
-                                  (0, X.jsx)(Zt, { access: te(t, r) }),
-                                ],
-                              }),
-                            ],
-                          }),
-                          (0, X.jsxs)(`span`, {
-                            className: `spot-measure`,
-                            children: [
-                              (0, X.jsx)(`strong`, {
-                                className: `spot-distance`,
-                                children: h(n),
-                              }),
-                              (0, X.jsx)(`span`, { children: `直線` }),
-                            ],
-                          }),
-                        ],
-                      }),
-                      (0, X.jsx)(`button`, {
-                        className: `icon-button save-button`,
-                        "aria-label": `${t.name}をお気に入り${i ? `から削除` : `に追加`}`,
-                        "aria-pressed": i,
-                        onClick: () => c(t),
-                        title: i ? `お気に入りから削除` : `お気に入りに追加`,
-                        children: (0, X.jsx)(_e, {
-                          size: 18,
-                          fill: i ? `currentColor` : `none`,
-                        }),
-                      }),
-                    ],
-                  },
-                  t.id,
-                );
-              }),
+              children: i.slice(0, x).map(({ facility, distance }) =>
+                (0, X.jsx)(SpotResultRow, { facility, distance, category: v(facility, e),
+                  saved: a.has(facility.id), onOpen: d, onSave: c }, facility.id)),
             })
           : le
             ? (0, X.jsx)(`div`, {
@@ -8260,27 +8263,27 @@ function bn() {
             R.current?.focus({ preventScroll: !0 }),
           )));
   }
-  function cameraAction(method, ...args) {
+  const cameraAction = J.useCallback((method, ...args) => {
     if (mapInitialized.current && L.current) L.current[method](...args);
     else {
       if (method === 'goTo') pendingCamera.current = [];
       if (pendingCamera.current.length < 16) pendingCamera.current.push([method, args]);
       startMap();
     }
-  }
+  }, [startMap]);
   function mapDidStart() {
     mapInitialized.current = true;
     for (const [method, args] of pendingCamera.current) L.current?.[method](...args);
     pendingCamera.current = [];
   }
-  function Y(facility, fromMap = false) {
+  const Y = J.useCallback((facility, fromMap = false) => {
     V.current = z.current?.scrollTop ?? 0;
     if (!H) i(`map`);
     R.current?.blur();
     d(facility);
     if (fromMap && o.mobile || s === `collapsed` || s === `stowed`) c(`peek`);
     cameraAction('goTo', facility, _ ? 14 : void 0);
-  }
+  }, [H, o.mobile, s, c, cameraAction, _]);
   function at() {
     if (A) return;
     P && (B.current++, F(!1));
@@ -8347,7 +8350,7 @@ function bn() {
       { enableHighAccuracy: !0, maximumAge: 0, timeout: 13e3 },
     );
   }
-  async function st(e) {
+  const st = J.useCallback(async (e) => {
     try {
       let t = await Ot((t) => ({
         ...t,
@@ -8364,7 +8367,7 @@ function bn() {
     } catch {
       I(`この端末にお気に入りを保存できませんでした。`);
     }
-  }
+  }, []);
   async function ct(e) {
     let t = await Ot((t) => kt(t, e, [...He, ...Pt, ...t.favorites]));
     (Ae(t),
@@ -8515,7 +8518,7 @@ function bn() {
                               Te(!1),
                               be(``));
                           },
-                          toggleFavorite: (e) => void st(e),
+                          toggleFavorite: st,
                           closestFirst: Ee,
                           onOrder: (e) => {
                             (De(e), O($));

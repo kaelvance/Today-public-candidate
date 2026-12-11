@@ -8,7 +8,7 @@ assert(url, 'Set SPOT_URL');
 const lightFixture = process.env.SPOT_PERF_FIXTURE === '1';
 const assetRoot = new URL('../demo/assets/', import.meta.url);
 const releaseFiles = (await readdir(assetRoot)).filter(name =>
-  /^(App|index|MapCanvas|theme|imagery|spot-|maplibre-gl-worker|offline-shell|facility-data)/.test(name)
+  /^(App|index|MapCanvas|theme|imagery|spot-|maplibre-gl-worker|offline-shell|facility-data|responsive)/.test(name)
   && /\.(m?js|css)$/.test(name));
 let footprint = 0;
 for (const name of releaseFiles)
