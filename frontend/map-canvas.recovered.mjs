@@ -1,3 +1,4 @@
+import { reportPinFrame } from "./responsive.mjs";
 import { gsiRaster, imageTile, imageZoom, imageryStatus, photoSource as rk } from "./imagery.mjs";
 import { bindMapTouch } from "./map-touch.mjs";
 var JO = `/Today-public-candidate/spot/assets/maplibre-gl-worker-B9FtPRkf.mjs`,
@@ -434,7 +435,7 @@ var mk = () => ({ type: `FeatureCollection`, features: [] }),
     geometry: { type: `Point`, coordinates: hk(e) },
     properties: t,
   }),
-  _k = (e) => gk(e, { id: e.id, name: e.name, icon: `pin-${e.category}` }),
+  _k = (e) => gk(e, { id: e.id, icon: `pin-${e.category}` }),
   vk = (e) => ({ type: `FeatureCollection`, features: e });
 function yk(e, t) {
   let n = [];
@@ -452,12 +453,21 @@ function yk(e, t) {
     t.placement && n.push(gk(t.placement, { shape: `placement` })),
     e.getSource(`range`)?.setData(vk(n)));
 }
-function bk(e, t) {
-  const source = e.getSource(`facilities`);
-  if (!source) return;
-  const pins = t.pins ?? [];
-  nk(e, new Set(pins.map(pin => pin.category)));
-  source.setData(vk(pins.map(_k)));
+const previousPins = new WeakMap();
+const pinCollections = new WeakMap();
+function bk(map, props, latest) {
+  const source = map.getSource('facilities');
+  const pins = props.pins;
+  if (!source || !pins || previousPins.get(source) === pins) return;
+  previousPins.set(source, pins);
+  let collection = pinCollections.get(pins);
+  if (!collection) {
+    collection = { data: vk(pins.map(_k)), categories: new Set(pins.map(pin => pin.category)) };
+    pinCollections.set(pins, collection);
+  }
+  nk(map, collection.categories);
+  const ready = source.setData(collection.data);
+  reportPinFrame(map, source, pins, latest, props.onPinsRendered, ready);
 }
 function xk(e, t) {
   const source = e.getSource(`selected`);
@@ -697,10 +707,10 @@ function Tk(e, t) {
       },
     }));
 }
-function Ek(e, t) {
+function Ek(e, t, latest) {
   t.heatPoints
     ? (wk(e, t.heatMode), Sk(e, t.heatPoints))
-    : (Tk(e, t.theme), yk(e, t), bk(e, t), xk(e, t.selected));
+    : (Tk(e, t.theme), yk(e, t), bk(e, t, latest), xk(e, t.selected));
 }
 function Dk(e) {
   let t = e.getCenter().wrap();
@@ -826,7 +836,7 @@ function kk(e) {
           }
         }),
         c.on(`style.load`, () => {
-          (_.clear(), Ek(c, r.current), y(!1, !0));
+          (_.clear(), Ek(c, r.current, () => r.current.pins), y(!1, !0));
         }),
         c.on(`idle`, () => y(!0)),
         c.on(`movestart`, (e) => {
@@ -850,7 +860,7 @@ function kk(e) {
             r.current.mode && r.current.mode !== `standard` && y());
         }));
       let b = () =>
-          [`selected-pin`, `facility-pins`, `clusters`].filter((e) =>
+          ["selected-pin", "facility-pins", "clusters"].filter((e) =>
             c.getLayer(e),
           ),
         x = (e) => {
@@ -881,9 +891,9 @@ function kk(e) {
           }
           let i = x(e);
           if (i) {
-            if (i.layer.id === `clusters` && i.geometry.type === `Point`) {
+            if (i.layer.id === "clusters" && i.geometry.type === `Point`) {
               let e = i.geometry.coordinates;
-              c.getSource(`facilities`)
+              c.getSource(i.layer.source)
                 ?.getClusterExpansionZoom(Number(i.properties.cluster_id))
                 .then((t) => {
                   n.current === c &&
@@ -895,6 +905,7 @@ function kk(e) {
                 t.onSelect?.(i.properties.id);
           }
         }));
+      r.current.onReady?.();
       let C = new ResizeObserver(() => c.resize({ spotProgrammatic: !0 }));
       return (
         C.observe(e),
@@ -948,7 +959,7 @@ function kk(e) {
       n.current && yk(n.current, r.current);
     }, [e.focus, e.radius, e.placement, e.isUserCenter, e.location]),
     (0, u.useEffect)(() => {
-      n.current && bk(n.current, r.current);
+      n.current && bk(n.current, r.current, () => r.current.pins);
     }, [e.pins]),
     (0, u.useEffect)(() => {
       n.current && xk(n.current, e.selected);

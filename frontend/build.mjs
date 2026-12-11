@@ -8,7 +8,7 @@ const legacyFiles = [
   'assets/Analytics-SVK_lQ3_.js', 'assets/theme-Bsi6AH7Y.js',
   'assets/maplibre-runtime.js',
 ];
-const extras = ['facility-data.mjs', 'imagery.mjs', 'offline-shell.mjs'];
+const extras = ['facility-data.mjs', 'imagery.mjs', 'offline-shell.mjs', 'responsive.mjs', 'device-measure.mjs'];
 const files = ['app.recovered.mjs', 'map-canvas.recovered.mjs', 'map-touch.mjs', 'sheet.mjs', 'touch.css',
   ...extras, 'service-worker.mjs'];
 const hash = createHash('sha256').update(files.map(source).join('\0')).update(legacyFiles.map(legacy).join('\0')).update(source('build.mjs'))
@@ -27,7 +27,7 @@ const entries = {
 const assetsDir = 'demo/assets/';
 const names = Object.entries(entries);
 for (const file of readdirSync(new URL('../' + assetsDir, import.meta.url))) {
-  if (/^(?:index|App|MapCanvas|Analytics|theme|spot-map-touch|spot-sheet|spot-touch|facility-data|imagery|offline-shell)-[a-f0-9]{12}\.(?:m?js|css)$/.test(file))
+  if (/^(?:index|App|MapCanvas|Analytics|theme|spot-map-touch|spot-sheet|spot-touch|facility-data|imagery|offline-shell|responsive|device-measure)-[a-f0-9]{12}\.(?:m?js|css)$/.test(file))
     rmSync(new URL('../' + assetsDir + file, import.meta.url));
 }
 const substitute = text => [...names, ...Object.entries(modules)].reduce(
@@ -51,6 +51,8 @@ const base = '/Today-public-candidate/spot/';
 write('demo/index.html', substitute(legacy('demo/index.html')).replace(
   '  </head>', `    <link rel="stylesheet" href="${base}assets/${css}" />
     <link rel="preload" as="fetch" href="${base}data/start.json" crossorigin fetchpriority="high" />
+    <link rel="modulepreload" href="${base}assets/${entries['App-CbkMoOKh.js']}" crossorigin />
+    <link rel="modulepreload" href="${base}assets/${entries['theme-Bsi6AH7Y.js']}" crossorigin />
   </head>`,
 ));
 write('demo/analytics/index.html', substitute(legacy('demo/analytics/index.html')));

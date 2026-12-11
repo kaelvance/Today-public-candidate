@@ -83,3 +83,25 @@ test('concurrent searches share catalog and cell transfers, and retain versioned
   await loader.search({lat:35.5,lng:139.75},500,signal);
   assert.equal(calls.length,5);
 });
+
+import { categoryPins, createResultSelector } from './responsive.mjs';
+test('switching back reuses the ranking and pins while text and access stay contextual', () => {
+  const rows = [
+    { facility:{id:'bench',lat:1,lng:2,categories:['bench'],featured:true}, distance:40 },
+    { facility:{id:'public',lat:2,lng:3,categories:['toilet'],access:true,featured:true}, distance:80 },
+    { facility:{id:'private',lat:3,lng:4,categories:['toilet'],featured:false}, distance:120 },
+    { facility:{id:'far',lat:3,lng:5,categories:['toilet'],featured:true}, distance:900 },
+  ];
+  const select = createResultSelector(rows, { featured:f=>f.featured,
+    publicAccess:f=>f.access, radius:800, favorites:false });
+  const close = select('featured',false,'',null);
+  const toilets=select('toilet',false,'',null);
+  const getCategory=(f,category)=>category==='featured'?f.categories[0]:category;
+  assert.deepEqual(close.map(({facility})=>facility.id),['bench','public']);
+  assert.deepEqual(toilets.map(({facility})=>facility.id),['public','private']);
+  assert.strictEqual(select('featured',false,'',null), close);
+  assert.strictEqual(categoryPins(toilets,'toilet',getCategory),categoryPins(toilets,'toilet',getCategory));
+  assert.deepEqual(select('toilet',true,'',null).map(({facility})=>facility.id),['public']);
+  assert.deepEqual(select('featured',false,'個室',new Map([['private','個室']]))
+    .map(({facility})=>facility.id),['private']);
+});

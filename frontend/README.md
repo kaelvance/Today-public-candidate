@@ -37,3 +37,11 @@ SPOT_URL=http://localhost:4183/Today-public-candidate/spot/ npm --prefix fronten
 `node frontend/build.mjs` を実行すると、固定ランタイムと編集用モジュールから同じハッシュの生成物を作れます。テスト依存関係は `npm ci --prefix frontend` で固定します。`node --test frontend/unit.test.mjs` は初回パック、セルのキャッシュ、地図ズーム境界、タッチとシートを検証します。`node frontend/performance-gate.mjs` はローカルの指定ページに対して通信予算、初期表示、ピンチ、シート、画像要求を検査します。GitHub Actionsのテスト用外部タイルは固定データで、リリースには含めません。
 
 全国配信は既存の SQLite 出力を維持します。`python -m engine.startup demo --performance-report frontend/performance-lab.json` で同じ配信データから初期表示パックと実測値ページを組み立てます。初回以外の施設照会は全国目録と既存セルを利用します。
+
+## 初回表示と端末での計測
+
+通常起動では初期施設データとアプリの取得を先に開始します。施設一覧を描画した直後に地図を起動し、施設データや通信が遅い場合も起動処理を最大約500 msで開始します。この間に受け付けた施設選択・現在地・ズームは、地図の準備後に反映します。カテゴリの絞り込み結果とピン用GeoJSONは、同じ検索結果が有効な間に再利用します。
+
+SafariでSpotに「?measure=1」を付けて開き、「端末計測」を開きます。初回施設表示・地図準備を確認し、「生活設備」→「トイレ」→「生活設備」を数回切り替えます。一覧のDOM更新、次の描画フレーム、地図の描画通知を別々に記録します。「ピンチ計測（3秒）」を押した後で地図を拡大・縮小すると、その3秒間の画面フレーム間隔を確認できます。Wi-Fiとモバイル回線、初回と再訪を分けて計測すると比較しやすくなります。計測結果はページ内にのみ保持され、「結果をコピー」で明示的に取り出せます。
+
+変更前後を比較する自動試験は「node frontend/responsive.qa.mjs」です。SPOT_BEFORE_URL、SPOT_AFTER_URL、SPOT_OUTPUTを指定します。機能の確認は「node frontend/device-measure.qa.mjs」で、SPOT_URLを指定します。

@@ -1,3 +1,4 @@
+import { categoryPins, createResultSelector, useMapStartup } from "./responsive.mjs";
 import { preserveVisitedShell } from "./offline-shell.mjs";
 import { createFacilityData } from "./facility-data.mjs";
 import { useSpotBottomSheet } from "./sheet.mjs";
@@ -558,6 +559,12 @@ function lt(e) {
       }
     : null;
 }
+const measureDevice = new URLSearchParams(location.search).get('measure') === '1';
+let deviceMeasure;
+if (measureDevice) import('./device-measure.mjs').then(module => {
+  deviceMeasure = module;
+  module.enableDeviceMeasure();
+}).catch(() => {});
 preserveVisitedShell();
 const { search: vt } = createFacilityData({ base: tt + 'data/', normalize: lt, distance: w });
 var X = e();
@@ -6767,6 +6774,7 @@ function en({
     children: (0, X.jsxs)(`section`, {
       className: `search-results`,
       "aria-label": o ? `お気に入り` : `検索結果`,
+      "data-result-category": e,
       children: [
         (0, X.jsxs)(`div`, {
           className: `results-bar`,
@@ -8072,6 +8080,8 @@ function bn() {
     [Re, I] = (0, J.useState)(``),
     [ze, Be] = (0, J.useState)(null),
     L = (0, J.useRef)(null),
+    mapInitialized = (0, J.useRef)(false),
+    pendingCamera = (0, J.useRef)([]),
     R = (0, J.useRef)(null),
     z = (0, J.useRef)(null),
     B = (0, J.useRef)(0),
@@ -8082,6 +8092,7 @@ function bn() {
     W = gn(f.point, E, _e, D === `water` && !k && !U),
     G = U?.point ?? f.point,
     He = U?.data.facilities ?? W.facilities,
+    [showMap, startMap] = useMapStartup(J, He.length > 0 || !!W.error),
     Ue = U ? `地図の中心周辺` : f.label,
     We = w(h, G) > Math.max(65, Math.min(120, E / 8)),
     Ge = (0, J.useMemo)(
@@ -8125,33 +8136,13 @@ function bn() {
       ),
       [Xe, G],
     ),
-    $e = (0, J.useMemo)(
-      () => (e) =>
-        (D === `all` ||
-          (D === `featured` ? !!q || k || ce(e) : e.categories.includes(D))) &&
-        (!Ce || te(e, v(e, D)).kind === `public`),
-      [D, q, Ce, k],
-    ),
-    et = (0, J.useMemo)(
-      () =>
-        Qe.filter(
-          ({ facility: e, distance: t }) =>
-            (k || t <= E) && $e(e) && (!q || searchText.get(e.id)?.includes(q)),
-        ),
-      [Qe, $e, q, k, E, searchText],
-    ),
+    selectResults = (0, J.useMemo)(() => createResultSelector(Qe, {
+      featured: ce, publicAccess: (facility, category) => te(facility, v(facility, category)).kind === 'public',
+      radius: E, favorites: k,
+    }), [Qe, E, k]),
+    et = (0, J.useMemo)(() => selectResults(D, Ce, q, searchText), [selectResults, D, Ce, q, searchText]),
     tt = (0, J.useMemo)(() => (Ee ? et : [...et].reverse()), [et, Ee]),
-    nt = (0, J.useMemo)(
-      () =>
-        et.map(({ facility: e }) => ({
-          id: e.id,
-          name: e.name,
-          lat: e.lat,
-          lng: e.lng,
-          category: v(e, D),
-        })),
-      [et, D],
-    ),
+    nt = (0, J.useMemo)(() => categoryPins(et, D, v), [et, D]),
     rt = (0, J.useMemo)(() => (K ? { ...K, category: v(K, D) } : null), [K, D]);
   ((0, J.useEffect)(() => {
     if (!y || !H || A || k || u || P) return;
@@ -8269,13 +8260,26 @@ function bn() {
             R.current?.focus({ preventScroll: !0 }),
           )));
   }
+  function cameraAction(method, ...args) {
+    if (mapInitialized.current && L.current) L.current[method](...args);
+    else {
+      if (method === 'goTo') pendingCamera.current = [];
+      if (pendingCamera.current.length < 16) pendingCamera.current.push([method, args]);
+      startMap();
+    }
+  }
+  function mapDidStart() {
+    mapInitialized.current = true;
+    for (const [method, args] of pendingCamera.current) L.current?.[method](...args);
+    pendingCamera.current = [];
+  }
   function Y(facility, fromMap = false) {
     V.current = z.current?.scrollTop ?? 0;
     if (!H) i(`map`);
     R.current?.blur();
     d(facility);
     if (fromMap && o.mobile || s === `collapsed` || s === `stowed`) c(`peek`);
-    L.current?.goTo(facility, _ ? 14 : void 0);
+    cameraAction('goTo', facility, _ ? 14 : void 0);
   }
   function at() {
     if (A) return;
@@ -8323,7 +8327,7 @@ function bn() {
             i(`map`),
             j(!1),
             c(`peek`),
-            L.current?.goTo(
+            cameraAction('goTo',
               n,
               matchMedia(`(max-width: 790px)`).matches ? 13.72 : 14.55,
             ),
@@ -8380,6 +8384,7 @@ function bn() {
     (Ne(e), j(!1), c(`expanded`));
   }
   function dt(e) {
+    if (e !== D) deviceMeasure?.categoryStart(e, performance.now());
     (Se(e),
       d(null),
       (V.current = 0),
@@ -8566,7 +8571,7 @@ function bn() {
             className: `map-stage ${A ? `is-picking` : ``}`,
             "aria-label": `マップ`,
             children: [
-              (0, X.jsx)(J.Suspense, {
+              showMap ? (0, X.jsx)(J.Suspense, {
                 fallback: (0, X.jsx)(`div`, {
                   className: `map-loading`,
                   role: `status`,
@@ -8574,6 +8579,8 @@ function bn() {
                 }),
                 children: (0, X.jsx)(_n, {
                   ref: L,
+                  onReady: mapDidStart,
+                  onPinsRendered: measureDevice ? () => deviceMeasure?.pinFrame(D) : undefined,
                   onMovement: () => Ve.current?.abort(),
                   theme: e,
                   mode: le,
@@ -8605,6 +8612,8 @@ function bn() {
                     t && Y(t, !0);
                   },
                 }),
+              }) : (0, X.jsx)('div', {
+                className: 'map-loading', role: 'status', children: '地図を読み込み中',
               }),
               We &&
                 !A &&
@@ -8640,7 +8649,7 @@ function bn() {
                   : _ && H && !K
                     ? (0, X.jsxs)(`button`, {
                         className: `map-floating area-button`,
-                        onClick: () => L.current?.zoomBy(3),
+                        onClick: () => cameraAction('zoomBy', 3),
                         children: [
                           (0, X.jsx)(x, { size: 17, "aria-hidden": `true` }),
                           ` 拡大して施設を表示`,
@@ -8671,13 +8680,13 @@ function bn() {
                       (0, X.jsx)(`button`, {
                         className: `icon-button`,
                         "aria-label": `拡大`,
-                        onClick: () => L.current?.zoomBy(1),
+                        onClick: () => cameraAction('zoomBy', 1),
                         children: (0, X.jsx)(x, { size: 22 }),
                       }),
                       (0, X.jsx)(`button`, {
                         className: `icon-button`,
                         "aria-label": `縮小`,
-                        onClick: () => L.current?.zoomBy(-1),
+                        onClick: () => cameraAction('zoomBy', -1),
                         children: (0, X.jsx)(re, { size: 22 }),
                       }),
                     ],
