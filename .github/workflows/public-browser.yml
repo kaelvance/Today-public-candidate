@@ -47,7 +47,7 @@ jobs:
       - name: Check out the reviewed Spot demo
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
-          ref: a986913fd9a2d193aec54ca11996157b65684f30
+          ref: ccf6ef782b066c68cfab79ff18cfa847d8a6e2ba
           path: .spot-pages
           persist-credentials: false
       - name: Rebuild Spot and check frontend units
