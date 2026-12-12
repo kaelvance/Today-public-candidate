@@ -36,6 +36,8 @@ function covered(point, geometry) {
     .some(([outer, ...holes]) => insideRing(point, outer) && holes.every(hole => !insideRing(point, hole))));
 }
 
+class RevisionChanged extends Error {}
+
 function attach(entry, signal) {
   signal.throwIfAborted();
   entry.users++;
@@ -60,7 +62,7 @@ export function createFacilityData({ base, normalize, distance, fetchData = glob
   const cachedCells = new Map();
   const pending = new Map();
   const queued = [];
-  let running = 0, cachedRows = 0, catalog, catalogTime = 0, catalogJob;
+  let running = 0, cachedRows = 0, catalog, catalogTime = 0, catalogJob, startupJob;
 
   function runQueue() {
     while (running < cellWorkers && queued.length) {
@@ -71,17 +73,39 @@ export function createFacilityData({ base, normalize, distance, fetchData = glob
     }
   }
 
-  async function json(path, signal = AbortSignal.timeout(12_000), cache = 'default') {
+  async function json(path, signal, cache = 'default') {
     const response = await fetchData(base + path, { credentials:'same-origin', cache,
       referrerPolicy:'no-referrer', signal });
+    if (response.status === 404 && path.startsWith('cells/')) throw new RevisionChanged();
     if (!response.ok || !response.headers.get('content-type')?.includes('json'))
       throw Error('事前収集データを取得できませんでした。');
     return response.json();
   }
 
-  function loadCatalog() {
-    if (catalog && Date.now() - catalogTime < indexTtl) return Promise.resolve(catalog);
-    catalogJob ??= json('index.json').then(data => {
+  async function timedJson(path, timeout, cache, controller = new AbortController()) {
+    const timer = setTimeout(() => controller.abort(), timeout);
+    try {
+      return await json(path, controller.signal, cache);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function loadStartup(signal) {
+    if (!startupJob || startupJob.controller.signal.aborted) {
+      const entry = { controller: new AbortController(), users: 0, done: false };
+      entry.job = timedJson('start.json', 5000, 'default', entry.controller).finally(() => {
+        entry.done = true;
+        if (startupJob === entry) startupJob = undefined;
+      });
+      startupJob = entry;
+    }
+    return attach(startupJob, signal);
+  }
+
+  function loadCatalog(refresh = false) {
+    if (!refresh && catalog && Date.now() - catalogTime < indexTtl) return Promise.resolve(catalog);
+    catalogJob ??= timedJson('index.json', 12000, refresh ? 'reload' : 'default').then(data => {
       if (data.schema !== 1 || !/^[a-f0-9]{18}$/.test(data.revision) ||
           ![0.1, 0.05, 0.025].includes(data.step) ||
           !Array.isArray(data.cells) || !Array.isArray(data.coverage))
@@ -90,7 +114,7 @@ export function createFacilityData({ base, normalize, distance, fetchData = glob
       catalog = { ...data, keys: new Set(data.cells) };
       return catalog;
     }).catch(error => {
-      if (catalog) return catalog;
+      if (catalog && !refresh) return catalog;
       throw error;
     }).finally(() => { catalogJob = undefined; });
     return catalogJob;
@@ -117,8 +141,7 @@ export function createFacilityData({ base, normalize, distance, fetchData = glob
         runQueue();
       }).then(cell => {
         if (cell.revision !== index.revision || !Array.isArray(cell.items)) {
-          catalogTime = 0;
-          throw Error('配信データが更新されました。');
+          throw new RevisionChanged('配信データが更新されました。');
         }
         const rows = cell.items.map(normalize).filter(row => row !== null);
         cachedCells.set(versionedKey, rows);
@@ -150,7 +173,7 @@ export function createFacilityData({ base, normalize, distance, fetchData = glob
     signal.throwIfAborted();
     // Only the exact public default search uses the revision-matched starter pack.
     if (!catalog && center.lat === 33.567 && center.lng === 133.544 && radius === 800) {
-      const startup = await json('start.json', signal).catch(() => null);
+      const startup = await loadStartup(signal).catch(() => null);
       signal.throwIfAborted();
       if (startup?.schema === 1 && /^[a-f0-9]{18}$/.test(startup.revision) &&
           startup.center?.[0] === center.lat && startup.center?.[1] === center.lng &&
@@ -160,15 +183,29 @@ export function createFacilityData({ base, normalize, distance, fetchData = glob
       }
     }
     const index = await loadCatalog();
-    signal.throwIfAborted();
-    const keys = cellsIn({south, north, west, east}, index.step, index.keys);
-    if (!keys.length && (west > east || !covered([center.lng, center.lat], index.coverage))) return null;
-    const batches = await Promise.all(keys.map(key => loadCell(index, key, signal)));
-    signal.throwIfAborted();
-    return { facilities:batches.flat().filter(row => row.lat >= south && row.lat <= north &&
-      row.lng >= west && row.lng <= east && inRadius(row)),
-      sourceDate:index.updatedAt?.slice(0,10), revision:index.revision,
-      partial:![[west,south],[west,north],[east,south],[east,north]].every(point => covered(point,index.coverage)) };
+    try {
+      return await readArea(index);
+    } catch (error) {
+      signal.throwIfAborted();
+      if (!(error instanceof RevisionChanged)) throw error;
+      // Pages may switch releases between catalog and cell requests. Retry once,
+      // sharing a refresh across readers and never mixing two sets of rows.
+      if (catalog === index) catalogTime = 0;
+      const current = catalog === index ? await loadCatalog(true) : catalog;
+      return readArea(current);
+    }
+
+    async function readArea(index) {
+      signal.throwIfAborted();
+      const keys = cellsIn({south, north, west, east}, index.step, index.keys);
+      if (!keys.length && (west > east || !covered([center.lng, center.lat], index.coverage))) return null;
+      const batches = await Promise.all(keys.map(key => loadCell(index, key, signal)));
+      signal.throwIfAborted();
+      return { facilities:batches.flat().filter(row => row.lat >= south && row.lat <= north &&
+        row.lng >= west && row.lng <= east && inRadius(row)),
+        sourceDate:index.updatedAt?.slice(0,10), revision:index.revision,
+        partial:![[west,south],[west,north],[east,south],[east,north]].every(point => covered(point,index.coverage)) };
+    }
   }
   return { search };
 }

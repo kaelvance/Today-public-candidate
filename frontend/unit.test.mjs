@@ -105,3 +105,59 @@ test('switching back reuses the ranking and pins while text and access stay cont
   assert.deepEqual(select('featured',false,'個室',new Map([['private','個室']]))
     .map(({facility})=>facility.id),['private']);
 });
+
+test('one cancelled subscriber does not cancel the other starter request', async () => {
+  let calls = 0;
+  const center = {lat:33.567, lng:133.544};
+  const loader = createFacilityData({base:'/', normalize:row=>row, distance:()=>0,
+    fetchData: async (url, {signal}) => {
+      calls++;
+      assert.equal(url, '/start.json');
+      await new Promise(resolve => setTimeout(resolve, 10));
+      signal.throwIfAborted();
+      return Response.json({schema:1, revision:'123456789012345678', center:[33.567,133.544],
+        radius:800, items:[{id:'sample'}]});
+    }});
+  const cancelled = new AbortController();
+  const first = loader.search(center,800,cancelled.signal);
+  const second = loader.search(center,800,new AbortController().signal);
+  cancelled.abort();
+  await assert.rejects(first, {name:'AbortError'});
+  assert.equal((await second).facilities.length, 1);
+  assert.equal(calls, 1);
+});
+
+test('a catalog rollover refreshes once, shares the retry and never mixes revisions', async () => {
+  const first = '123456789012345678', second = '223456789012345678';
+  let catalogs = 0;
+  const loader = createFacilityData({base:'/', normalize:row=>row, distance:()=>0,
+    fetchData: async (url, options) => {
+      if (url === '/index.json') {
+        if (catalogs++) assert.equal(options.cache, 'reload');
+        return Response.json({schema:1, revision:catalogs === 1 ? first : second,
+          step:0.025, cells:['5590_1420','5590_1419'], coverage:[]});
+      }
+      const revision = url.endsWith(first) && url.includes('1420') ? first : second;
+      return Response.json({revision, items:[{id:revision,lat:35.5,lng:139.75}]});
+    }});
+  const search = () => loader.search({lat:35.5,lng:139.75},500,new AbortController().signal);
+  const results = await Promise.all([search(), search()]);
+  assert.equal(catalogs, 2);
+  for (const result of results) {
+    assert.equal(result.revision, second);
+    assert.deepEqual(result.facilities.map(row => row.id), [second, second]);
+  }
+});
+
+test('missing cells cannot create an infinite retry loop', async () => {
+  let calls = 0;
+  const loader = createFacilityData({base:'/', normalize:row=>row, distance:()=>0,
+    fetchData: async url => {
+      calls++;
+      if (url === '/index.json') return Response.json({schema:1, revision:'123456789012345678',
+        step:0.025, cells:['5590_1420'], coverage:[]});
+      return new Response('', {status:404});
+    }});
+  await assert.rejects(loader.search({lat:35.5,lng:139.75},500,new AbortController().signal));
+  assert.equal(calls, 4);
+});

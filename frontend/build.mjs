@@ -11,7 +11,9 @@ const legacyFiles = [
 const extras = ['facility-data.mjs', 'imagery.mjs', 'offline-shell.mjs', 'responsive.mjs', 'device-measure.mjs'];
 const files = ['app.recovered.mjs', 'map-canvas.recovered.mjs', 'map-touch.mjs', 'sheet.mjs', 'touch.css',
   ...extras, 'service-worker.mjs'];
-const hash = createHash('sha256').update(files.map(source).join('\0')).update(legacyFiles.map(legacy).join('\0')).update(source('build.mjs'))
+const snapshot = source('../demo/openstreetmap-tokyo-station.json');
+const tokyo = JSON.parse(snapshot);
+const hash = createHash('sha256').update(files.map(source).join('\0')).update(legacyFiles.map(legacy).join('\0')).update(source('build.mjs')).update(snapshot)
   .digest('hex').slice(0, 12);
 const css = `spot-touch-${hash}.css`;
 const gesture = `spot-map-touch-${hash}.mjs`;
@@ -34,7 +36,9 @@ const substitute = text => [...names, ...Object.entries(modules)].reduce(
   (body, [old, next]) => body.replaceAll(old, next), text);
 const write = (path, body) => writeFileSync(new URL(`../${path}`, import.meta.url), body);
 const bodies = {
-  'App-CbkMoOKh.js': source(files[0]).replace('./sheet.mjs', './' + sheet),
+  'App-CbkMoOKh.js': source(files[0]).replace('./sheet.mjs', './' + sheet)
+    .replace('__TOKYO_DATE__', tokyo.osm3s.timestamp_osm_base.slice(0, 10))
+    .replace("'__TOKYO_ELEMENTS__'", () => JSON.stringify(JSON.stringify(tokyo.elements))),
   'MapCanvas-Cj6T0XT-.js': legacy('assets/maplibre-runtime.js') + '\n' +
     source(files[1]).replace('./map-touch.mjs', './' + gesture),
 };
@@ -48,11 +52,16 @@ write(assetsDir + sheet, source('sheet.mjs'));
 for (const [name, target] of Object.entries(modules)) write(assetsDir + target, source(name));
 
 const base = '/Today-public-candidate/spot/';
+const dependencies = [sheet, modules['responsive.mjs'], modules['facility-data.mjs'],
+  modules['offline-shell.mjs'], gesture, modules['imagery.mjs']];
+const preload = dependencies.map(file =>
+  `    <link rel="modulepreload" href="${base}assets/${file}" crossorigin />`).join('\n');
 write('demo/index.html', substitute(legacy('demo/index.html')).replace(
   '  </head>', `    <link rel="stylesheet" href="${base}assets/${css}" />
     <link rel="preload" as="fetch" href="${base}data/start.json" crossorigin fetchpriority="high" />
     <link rel="modulepreload" href="${base}assets/${entries['App-CbkMoOKh.js']}" crossorigin />
     <link rel="modulepreload" href="${base}assets/${entries['theme-Bsi6AH7Y.js']}" crossorigin />
+${preload}
   </head>`,
 ));
 write('demo/analytics/index.html', substitute(legacy('demo/analytics/index.html')));

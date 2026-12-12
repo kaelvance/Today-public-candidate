@@ -93,6 +93,18 @@ try {
   await page.getByRole('button',{name:'航空写真',exact:true}).click();
   await page.locator('[data-map-mode=aerial]').waitFor();
   await page.waitForTimeout(850);
+  const aerialState = await page.evaluate(() => {
+    const map = window.__spotGateMap;
+    const locationButton = document.querySelector('.location-button').getBoundingClientRect();
+    const attribution = document.querySelector('.map-attribution').getBoundingClientRect();
+    return {
+      rangeFill: map.getLayoutProperty('range-fill', 'visibility'),
+      rail: map.hasImage('rail'),
+      overlap: locationButton.bottom > attribution.top && locationButton.right > attribution.left,
+    };
+  });
+  assert.deepEqual(aerialState, {rangeFill:'none', rail:true, overlap:false});
+  assert(!calls.some(value => value.includes('/sprites/ofm_')), 'Station icons must stay local');
   const photos=calls.filter(value=>value.includes('/xyz/seamlessphoto/'));
   assert(photos.length>0, 'Aerial must request official raster tiles');
   assert(photos.every(value=>!value.includes('/seamlessphoto/13/')),

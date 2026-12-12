@@ -296,7 +296,6 @@ function ek(e) {
       [YO]: { type: `vector`, url: `https://tiles.openfreemap.org/planet` },
     },
     glyphs: `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf`,
-    sprite: `https://tiles.openfreemap.org/sprites/ofm_f384/ofm`,
     layers: m,
   };
 }
@@ -364,6 +363,24 @@ var sk = `major-places`,
     `main-roads`,
     `highways`,
   ]);
+// Station labels are the only style layer that needs a non-facility icon.
+function addRailIcon(map) {
+  if (map.hasImage('rail')) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 48;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(2, 2);
+  ctx.beginPath();
+  ctx.arc(12, 12, 11, 0, 2 * Math.PI);
+  ctx.fillStyle = '#375571';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.stroke(new Path2D('M7 6H17V15H7ZM7 11H17M10 15L7 18M14 15L17 18M8 17H16'));
+  map.addImage('rail', ctx.getImageData(0, 0, 48, 48), { pixelRatio: 2 });
+}
 function uk(e, t) {
   let n = ek(e);
   const detailZoom = t ? 15.2 : 14.25;
@@ -399,7 +416,10 @@ function uk(e, t) {
         type: `raster`,
         source: rk,
         layout: { visibility: `none` },
-        paint: { "raster-fade-duration": 80, "raster-resampling": `linear` },
+        paint: {
+          "raster-fade-duration": Ok(120),
+          "raster-resampling": "linear",
+        },
       },
       ...r,
     ),
@@ -410,7 +430,9 @@ function dk(e, t, n, r) {
   if (!e.getLayer(ck)) return;
   const satellite = t !== `standard`;
   e.setLayoutProperty(rk, `visibility`, satellite ? `visible` : `none`);
-  e.moveLayer(rk, r ? `photo-lanes-edge` : ck);
+  // The raster already precedes hybrid roads and labels in the style.
+  e.setLayoutProperty(ck, 'visibility', satellite ? 'none' : 'visible');
+  e.setPaintProperty('range-edge', 'line-color', satellite ? '#fff' : n === 'dark' ? '#90b3ff' : '#2358df');
   const base = ek(n);
   e.setPaintProperty(`background`, `background-color`, satellite ? `#1b2831` :
     base.layers.find(layer => layer.id === `background`).paint[`background-color`]);
@@ -807,7 +829,10 @@ function kk(e) {
           let n = r.current.mode ?? `standard`,
             i = n !== `standard`,
             s = i && n === `hybrid`;
-          if (t || n !== f || m !== s) {
+          if (t && !i) {
+            f = n;
+            m = s;
+          } else if (t || n !== f || m !== s) {
             dk(c, n, r.current.theme, s);
             f = n;
             m = s;
@@ -836,7 +861,13 @@ function kk(e) {
           }
         }),
         c.on(`style.load`, () => {
+          addRailIcon(c);
           (_.clear(), Ek(c, r.current, () => r.current.pins), y(!1, !0));
+        }),
+        c.on('error', event => {
+          if (event.sourceId !== rk || !event.tile?.tileID) return;
+          const { z, x, y: row } = event.tile.tileID.canonical;
+          _.delete(`${z}/${x}/${row}`);
         }),
         c.on(`idle`, () => y(!0)),
         c.on(`movestart`, (e) => {
@@ -906,7 +937,13 @@ function kk(e) {
           }
         }));
       r.current.onReady?.();
-      let C = new ResizeObserver(() => c.resize({ spotProgrammatic: !0 }));
+      let width = e.clientWidth, height = e.clientHeight;
+      const C = new ResizeObserver(() => {
+        if (width === e.clientWidth && height === e.clientHeight) return;
+        width = e.clientWidth;
+        height = e.clientHeight;
+        c.resize({ spotProgrammatic: !0 });
+      });
       return (
         C.observe(e),
         () => {
@@ -991,7 +1028,7 @@ function kk(e) {
               : `需要ヒートマップ`
             : `周辺施設の地図`,
         }),
-        m === `error` &&
+        m === `error` && (g || !n.current || e.mode === `standard`) &&
           (0, pk.jsxs)(`div`, {
             className: `map-error`,
             children: [
@@ -1006,12 +1043,15 @@ function kk(e) {
               }),
             ],
           }),
-        m === `loading` &&
+        m === `loading` && (g || e.mode === `standard`) &&
           (0, pk.jsx)(`span`, {
             className: `sr-only`,
             role: `status`,
             children: `地図を読み込み中`,
           }),
+        f === 'loading' && pk.jsx('div', {
+          className: 'photo-status photo-loading', role: 'status', children: '画像を読み込み中',
+        }),
         [`missing`, `lower-resolution`, `max-native`].includes(f) &&
           (0, pk.jsx)(`div`, {
             className: `photo-status`,
@@ -1019,7 +1059,7 @@ function kk(e) {
             children:
               f === `lower-resolution`
                 ? `この縮尺の画像がなく、広域の画像を表示中`
-                : f === `max-native` ? `撮影画像の最大詳細度で表示中`
+                : f === `max-native` ? `最大解像度の画像を拡大中`
                 : `この範囲の画像を取得できません`,
           }),
         (0, pk.jsxs)(`div`, {

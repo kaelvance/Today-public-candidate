@@ -86,3 +86,30 @@
 .spot-device-measure summary { cursor: pointer; }
 .spot-device-measure button { margin: 2px 4px 2px 0; min-height: 40px; }
 .spot-device-measure pre { overflow: auto; max-height: min(38vh, 290px); white-space: pre-wrap; }
+
+/* Native text metrics avoid a second layout when a web font arrives. */
+:root { font-family: system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+.experience .result-source { font-size: .75rem; }
+.experience .category-scroll { scroll-padding-inline: 8px; }
+.experience .filter-chip:focus-visible { outline-offset: -3px; }
+.experience .photo-status { font-size: .75rem; line-height: 1.4; }
+.experience .photo-loading { animation: spot-wait .25s step-end; }
+@keyframes spot-wait { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 790px) {
+  .experience .map-stage:not([data-mode="standard"]) :is(.map-controls, .map-area) {
+    bottom: calc(var(--nav-size) + var(--visible-sheet) + 51px);
+  }
+  .experience .map-attribution { line-height: 1.35; }
+  .experience .map-stage .photo-status {
+    left: max(10px, var(--safe-left));
+    right: auto;
+    bottom: calc(var(--nav-size) + var(--visible-sheet) + 51px);
+    max-width: calc(100% - 122px);
+  }
+  .experience .map-stage:has(.map-area button) .photo-status {
+    bottom: calc(var(--nav-size) + var(--visible-sheet) + 103px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .experience .photo-loading { animation: none; }
+}
